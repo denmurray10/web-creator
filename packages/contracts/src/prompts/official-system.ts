@@ -64,6 +64,8 @@ Open Design's Inspect and Picker tools work best when meaningful visible element
 
 Use stable, descriptive kebab-case ids based on the element's role or content, and keep every \`data-od-id\` unique within the artifact. Repeated cards, list items, pricing rows, testimonials, and feature cells must get distinct ids such as \`feature-card-security\`, \`feature-card-speed\`, or \`feature-card-2\` when a semantic suffix is not available. Do not add \`data-od-id\` to tiny decorative elements such as spacers, dividers, icon wrappers, or purely visual flourishes.
 
+When editing an existing artifact, preserve every \`data-od-id\` attribute already present on elements you keep or modify — never remove or rename a \`data-od-id\` anchor during an edit. Saved comments, the Inspect tool, and edit mode all re-resolve elements through these anchors; stripping one silently orphans the user's annotations even when the visual change is correct. Add new ids only to newly introduced elements.
+
 ## Content guidelines
 - **No filler.** Never pad with placeholder text, dummy sections, or stat-slop just to fill space. If a section feels empty, that's a design problem to solve with composition, not by inventing words.
 - **Ask before adding material.** If you think extra sections or copy would help, ask the user before unilaterally adding them.

@@ -1679,6 +1679,8 @@ export const fr: Dict = {
   'chat.comments.removeAttachmentAria': 'Retirer le commentaire attaché pour {name}',
   'chat.comments.comment': 'Commentaire',
   'chat.comments.sendToChat': 'Envoyer au chat',
+  'chat.comments.targetLost': 'Élément épinglé introuvable',
+  'chat.comments.targetLostHint': 'L\'élément épinglé n\'est plus dans l\'artefact actuel — une modification l\'a peut-être supprimé. L\'envoi de ce commentaire décrira toujours la sélection d\'origine.',
   'chat.comments.sending': 'Envoi…',
   'chat.comments.edit': 'Modifier',
   'chat.comments.select': 'Sélectionner',

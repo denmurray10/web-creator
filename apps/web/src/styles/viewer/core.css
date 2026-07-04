@@ -1957,6 +1957,24 @@
   word-break: break-word;
   white-space: pre-wrap;
 }
+/* Pin whose element no longer exists in the live preview (e.g. an edit
+   removed the data-od-id anchor): the overlay hides the marker, so this
+   badge is the only remaining explanation for the vanished pin. */
+.comment-side-target-lost {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--amber) 28%, transparent);
+  border-radius: var(--radius-pill);
+  background: var(--amber-bg);
+  color: var(--amber);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
 .comment-side-attachments {
   display: flex;
   flex-wrap: wrap;

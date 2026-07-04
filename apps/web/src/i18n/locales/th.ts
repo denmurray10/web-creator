@@ -1679,6 +1679,8 @@ export const th: Dict = {
   'chat.comments.removeAttachmentAria': 'ลบไฟล์แนบความคิดเห็นสำหรับ {name}',
   'chat.comments.comment': 'ความคิดเห็น',
   'chat.comments.sendToChat': 'ส่งไปยังแชต',
+  'chat.comments.targetLost': 'ไม่พบองค์ประกอบที่ปักหมุด',
+  'chat.comments.targetLostHint': 'องค์ประกอบที่ปักหมุดไม่อยู่ในชิ้นงานปัจจุบันแล้ว — อาจถูกลบโดยการแก้ไข การส่งความคิดเห็นนี้ยังคงอธิบายการเลือกเดิม',
   'chat.comments.sending': 'กำลังส่ง…',
   'chat.comments.edit': 'แก้ไข',
   'chat.comments.select': 'เลือก',

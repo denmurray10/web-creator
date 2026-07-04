@@ -1679,6 +1679,8 @@ export const ko: Dict = {
   'chat.comments.removeAttachmentAria': '{name}의 댓글 첨부 제거',
   'chat.comments.comment': '댓글',
   'chat.comments.sendToChat': '채팅으로 보내기',
+  'chat.comments.targetLost': '고정한 요소를 찾을 수 없음',
+  'chat.comments.targetLostHint': '고정한 요소가 현재 아티팩트에 더 이상 없습니다. 편집으로 제거되었을 수 있습니다. 이 코멘트를 보내면 원래 선택 내용을 그대로 설명합니다.',
   'chat.comments.sending': '전송 중…',
   'chat.comments.edit': '편집',
   'chat.comments.select': '선택',

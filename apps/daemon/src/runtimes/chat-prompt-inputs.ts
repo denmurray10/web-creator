@@ -546,6 +546,10 @@ export function renderCommentAttachmentHint(
     '',
     '<attached-preview-comments>',
     "Hard scope: change ONLY the elements identified below by selector / position / pod members. Do NOT modify sibling sub-pages, parent layout, global CSS, design tokens, or unrelated rules even if you notice issues there — surface those as a follow-up note in your reply instead of editing them. If the user's request cannot be satisfied without touching outside this scope, ask the user before proceeding. For visual marks, inspect the screenshot and modify the marked region first.",
+    // Anchor preservation is the pin-reliability contract: every saved
+    // comment re-resolves its element through `data-od-id`, and the preview
+    // silently hides pins whose anchor disappears from the DOM.
+    "Preserve every existing `data-od-id` attribute on elements you keep or modify — keep these anchors intact and unchanged through the edit. Saved comments and the Inspect tool re-resolve elements through `data-od-id`, so stripping or renaming one orphans the user's annotations even when the visual change is correct.",
   ];
   for (const item of commentAttachments) {
     const targetKind =

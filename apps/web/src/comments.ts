@@ -239,6 +239,21 @@ export function liveSnapshotForComment(
   };
 }
 
+/**
+ * True when a saved comment can no longer anchor to the live DOM: its element
+ * is absent from the current target snapshots and it has no freeform-pin
+ * position fallback. Mirrors {@link liveSnapshotForComment}'s resolution so
+ * the side panel can surface "target lost" for exactly the pins the overlay
+ * hides — typically after an agent edit removed or renamed the element's
+ * `data-od-id` anchor.
+ */
+export function isCommentTargetLost(
+  comment: PreviewComment,
+  snapshots: Map<string, PreviewCommentSnapshot>,
+): boolean {
+  return liveSnapshotForComment(comment, snapshots) === null;
+}
+
 export function commentToAttachment(
   comment: PreviewComment,
   order: number,

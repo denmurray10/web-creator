@@ -1679,6 +1679,8 @@ export const ru: Dict = {
   'chat.comments.removeAttachmentAria': 'Открепить комментарий для {name}',
   'chat.comments.comment': 'Комментарий',
   'chat.comments.sendToChat': 'Отправить в чат',
+  'chat.comments.targetLost': 'Закреплённый элемент не найден',
+  'chat.comments.targetLostHint': 'Закреплённый элемент больше не существует в текущем артефакте — возможно, его удалила правка. При отправке комментарий всё равно опишет исходное выделение.',
   'chat.comments.sending': 'Отправка…',
   'chat.comments.edit': 'Редактировать',
   'chat.comments.select': 'Выбрать',

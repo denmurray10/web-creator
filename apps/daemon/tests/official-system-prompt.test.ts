@@ -18,4 +18,14 @@ describe('official designer prompt', () => {
     expect(OFFICIAL_DESIGNER_PROMPT).toMatch(/feature-card-2|numeric suffix/i);
     expect(OFFICIAL_DESIGNER_PROMPT).toMatch(/decorative elements|spacers?|dividers?/is);
   });
+
+  it('instructs edits to preserve existing data-od-id anchors', () => {
+    // Saved comments, the inspect tool, and manual edit mode all re-resolve
+    // elements through `data-od-id`. The prompt has always said to ADD ids to
+    // new artifacts; without an explicit PRESERVE rule for edits, an agent
+    // can legally rewrite `<h1 data-od-id="hero">` to `<h1>` and orphan every
+    // pin on the element.
+    expect(OFFICIAL_DESIGNER_PROMPT).toMatch(/edit\w*[^.]*preserve[^.]*`?data-od-id`?/is);
+    expect(OFFICIAL_DESIGNER_PROMPT).toMatch(/(never|do not|don't)[^.]*(remove|strip|drop)[^.]*`?data-od-id`?/i);
+  });
 });

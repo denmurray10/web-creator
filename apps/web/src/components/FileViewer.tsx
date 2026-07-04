@@ -136,6 +136,7 @@ import {
   commentsToAttachments,
   isValidCommentOverlayPosition,
   liveCommentTargetMapsEqual,
+  isCommentTargetLost,
   liveSnapshotForComment,
   overlayBoundsFromSnapshot,
   selectionKindLabel,
@@ -3214,6 +3215,7 @@ export function CommentSidePanel({
   queueOnSend = false,
   sendDisabled = false,
   renderCreateForm = true,
+  lostTargetIds,
   t,
   composer,
 }: {
@@ -3234,6 +3236,10 @@ export function CommentSidePanel({
   queueOnSend?: boolean;
   sendDisabled?: boolean;
   renderCreateForm?: boolean;
+  // Comment ids whose pinned element no longer resolves in the live preview
+  // (see isCommentTargetLost). Their overlay pins are hidden, so the panel
+  // row is the only place left to explain why the marker vanished.
+  lostTargetIds?: Set<string>;
   t: TranslateFn;
   composer?: ReactNode;
 }) {
@@ -3446,6 +3452,16 @@ export function CommentSidePanel({
                 </button>
               </div>
               <div className="comment-side-body">{comment.note}</div>
+              {lostTargetIds?.has(comment.id) ? (
+                <div
+                  className="comment-side-target-lost"
+                  data-testid="comment-side-target-lost"
+                  title={t('chat.comments.targetLostHint')}
+                >
+                  <Icon name="alert-triangle" size={11} />
+                  <span>{t('chat.comments.targetLost')}</span>
+                </div>
+              ) : null}
               {projectId && comment.attachments && comment.attachments.length > 0 ? (
                 <div className="comment-side-attachments">
                   {comment.attachments.map((attachment) => {
@@ -3612,6 +3628,7 @@ function CommentSideDock({
   queueOnSend = false,
   sendDisabled = false,
   renderCreateForm = true,
+  lostTargetIds,
   t,
   composer,
 }: {
@@ -3632,6 +3649,7 @@ function CommentSideDock({
   queueOnSend?: boolean;
   sendDisabled?: boolean;
   renderCreateForm?: boolean;
+  lostTargetIds?: Set<string>;
   t: TranslateFn;
   composer?: ReactNode;
 }) {
@@ -3658,6 +3676,7 @@ function CommentSideDock({
         queueOnSend={queueOnSend}
         sendDisabled={sendDisabled}
         renderCreateForm={renderCreateForm}
+        lostTargetIds={lostTargetIds}
         t={t}
         composer={composer}
       />
@@ -9161,6 +9180,18 @@ function HtmlViewer({
     const missing = creationSortedSideComments.filter((comment) => !orderedIds.has(comment.id));
     return [...ordered, ...missing];
   }, [creationSortedSideComments, commentOrderIds]);
+  // Pins whose element vanished from the live DOM (typically an agent edit
+  // removed or renamed the data-od-id anchor). Gated on a non-empty target
+  // map so comments don't flash as lost while the iframe is still booting —
+  // the bridge posts the full target set once the document settles.
+  const lostTargetCommentIds = useMemo(() => {
+    if (liveCommentTargets.size === 0) return undefined;
+    const lost = new Set<string>();
+    for (const comment of visibleSideComments) {
+      if (isCommentTargetLost(comment, liveCommentTargets)) lost.add(comment.id);
+    }
+    return lost.size > 0 ? lost : undefined;
+  }, [visibleSideComments, liveCommentTargets]);
   function rememberSavedPreviewCommentOrder(savedId: string) {
     setCommentOrderIds((current) =>
       appendSavedPreviewCommentOrder(current, visibleSideComments, savedId),
@@ -9614,6 +9645,7 @@ function HtmlViewer({
       projectId={projectId}
       selectedIds={selectedSideCommentIds}
       activeCommentId={activeSideCommentId}
+      lostTargetIds={lostTargetCommentIds}
       collapsed={commentPortalHost ? false : commentSidePanelCollapsed}
       onCollapsedChange={setCommentSidePanelCollapsed}
       onToggleSelect={(commentId) => {

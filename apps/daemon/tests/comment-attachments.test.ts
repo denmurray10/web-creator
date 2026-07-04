@@ -461,6 +461,18 @@ describe('preview comment agent payload', () => {
     expect(hint).toContain('ask the user before proceeding');
   });
 
+  it('instructs the agent to preserve data-od-id anchors while editing', () => {
+    // Anchor preservation IS the pin-reliability contract: every saved
+    // comment resolves back to its element through `data-od-id`, and the
+    // overlay silently hides pins whose anchor disappears. An edit that
+    // strips the attribute orphans the user's annotations even when the
+    // visual change is exactly what they asked for.
+    const normalized = normalizeCommentAttachments([commentAttachment({})]);
+    const hint = renderCommentAttachmentHint(normalized);
+    expect(hint).toMatch(/preserve[^.]*`?data-od-id`?/i);
+    expect(hint).toMatch(/data-od-id[^.]*(keep|preserve|intact|unchanged)/i);
+  });
+
   it('keeps image attachments in saved comment payloads without requiring a note', () => {
     const normalized = normalizeCommentAttachments([
       commentAttachment({

@@ -1679,6 +1679,8 @@ export const ar: Dict = {
   'chat.comments.removeAttachmentAria': 'إزالة مرفق التعليق لـ {name}',
   'chat.comments.comment': 'تعليق',
   'chat.comments.sendToChat': 'إرسال إلى المحادثة',
+  'chat.comments.targetLost': 'العنصر المثبّت مفقود',
+  'chat.comments.targetLostHint': 'العنصر المثبّت لم يعد موجودًا في العمل الحالي — ربما أزاله تعديل. إرسال هذا التعليق سيظل يصف التحديد الأصلي.',
   'chat.comments.sending': 'جارٍ الإرسال…',
   'chat.comments.edit': 'تحرير',
   'chat.comments.select': 'تحديد',

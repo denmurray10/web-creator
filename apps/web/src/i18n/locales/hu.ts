@@ -1679,6 +1679,8 @@ export const hu: Dict = {
   'chat.comments.removeAttachmentAria': 'Megjegyzéscsatolmány eltávolítása ehhez: {name}',
   'chat.comments.comment': 'Megjegyzés',
   'chat.comments.sendToChat': 'Küldés a csevegésbe',
+  'chat.comments.targetLost': 'A kitűzött elem hiányzik',
+  'chat.comments.targetLostHint': 'A kitűzött elem már nincs az aktuális artefaktumban — lehet, hogy egy szerkesztés eltávolította. A megjegyzés elküldve továbbra is az eredeti kijelölést írja le.',
   'chat.comments.sending': 'Küldés…',
   'chat.comments.edit': 'Szerkesztés',
   'chat.comments.select': 'Kijelölés',

@@ -1679,6 +1679,8 @@ export const en: Dict = {
   'chat.comments.removeAttachmentAria': 'Remove comment attachment for {name}',
   'chat.comments.comment': 'Comment',
   'chat.comments.sendToChat': 'Send to chat',
+  'chat.comments.targetLost': 'Pinned element missing',
+  'chat.comments.targetLostHint': 'The pinned element is no longer in the current artifact — an edit may have removed it. Sending this comment still describes the original selection.',
   'chat.comments.sending': 'Sending…',
   'chat.comments.edit': 'Edit',
   'chat.comments.select': 'Select',

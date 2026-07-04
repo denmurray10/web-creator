@@ -1679,6 +1679,8 @@ export const fa: Dict = {
   'chat.comments.removeAttachmentAria': 'حذف پیوست نظر برای {name}',
   'chat.comments.comment': 'نظر',
   'chat.comments.sendToChat': 'ارسال به گفتگو',
+  'chat.comments.targetLost': 'عنصر سنجاق‌شده یافت نشد',
+  'chat.comments.targetLostHint': 'عنصر سنجاق‌شده دیگر در مصنوع فعلی وجود ندارد — شاید ویرایشی آن را حذف کرده باشد. ارسال این نظر همچنان انتخاب اصلی را توصیف می‌کند.',
   'chat.comments.sending': 'در حال ارسال…',
   'chat.comments.edit': 'ویرایش',
   'chat.comments.select': 'انتخاب',

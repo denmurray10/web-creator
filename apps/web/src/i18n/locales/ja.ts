@@ -1679,6 +1679,8 @@ export const ja: Dict = {
   'chat.comments.removeAttachmentAria': '{name} のコメント添付を削除',
   'chat.comments.comment': 'コメント',
   'chat.comments.sendToChat': 'チャットに送信',
+  'chat.comments.targetLost': 'ピン留めした要素が見つかりません',
+  'chat.comments.targetLostHint': 'ピン留めした要素は現在のアーティファクトに存在しません。編集で削除された可能性があります。このコメントを送信しても、元の選択内容として伝わります。',
   'chat.comments.sending': '送信中…',
   'chat.comments.edit': '編集',
   'chat.comments.select': '選択',

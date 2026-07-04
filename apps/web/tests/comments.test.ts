@@ -6,6 +6,7 @@ import {
   commentVisibleOnDeckSlide,
   commentsToAttachments,
   historyWithCommentAttachmentContext,
+  isCommentTargetLost,
   liveCommentTargetMapsEqual,
   liveSnapshotForComment,
   mergeAttachedComments,
@@ -472,6 +473,38 @@ function comment(patch: Partial<PreviewComment>): PreviewComment {
     ...patch,
   };
 }
+
+describe('isCommentTargetLost', () => {
+  const heroSnapshot: [string, PreviewCommentSnapshot] = ['hero-title', {
+    filePath: 'index.html',
+    elementId: 'hero-title',
+    selector: '[data-od-id="hero-title"]',
+    label: 'h1.hero-title',
+    text: 'Current title',
+    position: { x: 1, y: 2, width: 3, height: 4 },
+    htmlHint: '<h1 data-od-id="hero-title">',
+  }];
+
+  it('is false while the pinned element still resolves in the live DOM', () => {
+    expect(isCommentTargetLost(comment({}), new Map([heroSnapshot]))).toBe(false);
+  });
+
+  it('is true when an edit removed the anchored element', () => {
+    // The agent rewrote the file and the data-od-id anchor is gone: the
+    // overlay pin cannot render, so the side panel must surface the loss
+    // instead of the annotation silently vanishing.
+    expect(isCommentTargetLost(comment({ elementId: 'removed-id', selector: '[data-od-id="removed-id"]' }), new Map([heroSnapshot]))).toBe(true);
+  });
+
+  it('is false for freeform pins, which fall back to their saved position', () => {
+    const pin = comment({
+      elementId: 'pin-abc123',
+      selector: '[data-od-pin="pin-abc123"]',
+      position: { x: 88, y: 144, width: 24, height: 24 },
+    });
+    expect(isCommentTargetLost(pin, new Map([heroSnapshot]))).toBe(false);
+  });
+});
 
 describe('queuedSlideNavTarget', () => {
   it('returns the slide a queued send should flip the deck to', () => {

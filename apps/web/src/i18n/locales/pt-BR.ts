@@ -1679,6 +1679,8 @@ export const ptBR: Dict = {
   'chat.comments.removeAttachmentAria': 'Remover anexo de comentário de {name}',
   'chat.comments.comment': 'Comentar',
   'chat.comments.sendToChat': 'Enviar para o chat',
+  'chat.comments.targetLost': 'Elemento fixado ausente',
+  'chat.comments.targetLostHint': 'O elemento fixado não está mais no artefato atual — uma edição pode tê-lo removido. Ao enviar, este comentário ainda descreve a seleção original.',
   'chat.comments.sending': 'Enviando…',
   'chat.comments.edit': 'Editar',
   'chat.comments.select': 'Selecionar',

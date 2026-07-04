@@ -1794,6 +1794,8 @@ export const zhTW: Dict = {
   "chat.comments.removeAttachmentAria": "移除 {name} 的評論附件",
   "chat.comments.comment": "留言",
   "chat.comments.sendToChat": "傳送至對話",
+  "chat.comments.targetLost": "固定的元素已遺失",
+  "chat.comments.targetLostHint": "固定的元素已不在目前作品中——可能被某次編輯刪除。傳送此評論時仍會描述原始選取範圍。",
   "chat.comments.sending": "傳送中…",
   "chat.comments.edit": "編輯",
   "chat.comments.select": "選取",

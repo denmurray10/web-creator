@@ -1679,6 +1679,8 @@ export const it: Dict = {
   'chat.comments.removeAttachmentAria': 'Rimuovi commento allegato per {name}',
   'chat.comments.comment': 'Commento',
   'chat.comments.sendToChat': 'Invia alla chat',
+  'chat.comments.targetLost': 'Elemento ancorato mancante',
+  'chat.comments.targetLostHint': 'L\'elemento ancorato non è più nell\'artefatto corrente — una modifica potrebbe averlo rimosso. Inviando questo commento descriverà comunque la selezione originale.',
   'chat.comments.sending': 'Invio…',
   'chat.comments.edit': 'Modifica',
   'chat.comments.select': 'Seleziona',

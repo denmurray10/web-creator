@@ -1679,6 +1679,8 @@ export const uk: Dict = {
   'chat.comments.removeAttachmentAria': 'Видалити прикріплений коментар для {name}',
   'chat.comments.comment': 'Коментар',
   'chat.comments.sendToChat': 'Надіслати в чат',
+  'chat.comments.targetLost': 'Закріплений елемент не знайдено',
+  'chat.comments.targetLostHint': 'Закріпленого елемента більше немає в поточному артефакті — можливо, його видалило редагування. Надісланий коментар усе одно опише початкове виділення.',
   'chat.comments.sending': 'Надсилання…',
   'chat.comments.edit': 'Редагувати',
   'chat.comments.select': 'Вибрати',

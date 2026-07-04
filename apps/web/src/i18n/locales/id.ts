@@ -1679,6 +1679,8 @@ export const id: Dict = {
   'chat.comments.removeAttachmentAria': 'Hapus lampiran komentar untuk {name}',
   'chat.comments.comment': 'Comment',
   'chat.comments.sendToChat': 'Send to chat',
+  'chat.comments.targetLost': 'Elemen yang disematkan hilang',
+  'chat.comments.targetLostHint': 'Elemen yang disematkan sudah tidak ada di artefak saat ini — mungkin dihapus oleh suatu penyuntingan. Mengirim komentar ini tetap menggambarkan pilihan aslinya.',
   'chat.comments.sending': 'Sending…',
   'chat.comments.edit': 'Edit',
   'chat.comments.select': 'Select',

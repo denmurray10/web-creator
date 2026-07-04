@@ -1679,6 +1679,8 @@ export const de: Dict = {
   'chat.comments.removeAttachmentAria': 'Kommentaranhang für {name} entfernen',
   'chat.comments.comment': 'Kommentar',
   'chat.comments.sendToChat': 'An Chat senden',
+  'chat.comments.targetLost': 'Verankertes Element fehlt',
+  'chat.comments.targetLostHint': 'Das verankerte Element ist nicht mehr im aktuellen Artefakt — möglicherweise wurde es durch eine Bearbeitung entfernt. Beim Senden beschreibt dieser Kommentar weiterhin die ursprüngliche Auswahl.',
   'chat.comments.sending': 'Wird gesendet…',
   'chat.comments.edit': 'Bearbeiten',
   'chat.comments.select': 'Auswählen',

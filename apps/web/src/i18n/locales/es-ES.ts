@@ -1679,6 +1679,8 @@ export const esES: Dict = {
   'chat.comments.removeAttachmentAria': 'Quitar comentario adjunto de {name}',
   'chat.comments.comment': 'Comentario',
   'chat.comments.sendToChat': 'Enviar al chat',
+  'chat.comments.targetLost': 'Elemento anclado no encontrado',
+  'chat.comments.targetLostHint': 'El elemento anclado ya no está en el artefacto actual; puede que una edición lo haya eliminado. Al enviarlo, este comentario seguirá describiendo la selección original.',
   'chat.comments.sending': 'Enviando…',
   'chat.comments.edit': 'Editar',
   'chat.comments.select': 'Seleccionar',

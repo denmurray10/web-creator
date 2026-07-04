@@ -49,6 +49,9 @@
 
   --shadow-xs: 0 1px 0 rgba(28, 27, 26, 0.04);
   --shadow-sm: 0 1px 2px rgba(28, 27, 26, 0.05), 0 1px 3px rgba(28, 27, 26, 0.04);
+  /* Interactive lift — one step between sm and md for hovered cards and
+     focused composers, soft enough to read as elevation, not a glow. */
+  --shadow-lift: 0 3px 12px rgba(28, 27, 26, 0.06), 0 1px 4px rgba(28, 27, 26, 0.05);
   --shadow-md: 0 6px 24px rgba(28, 27, 26, 0.07), 0 2px 6px rgba(28, 27, 26, 0.04);
   --shadow-lg: 0 24px 60px rgba(28, 27, 26, 0.16), 0 8px 16px rgba(28, 27, 26, 0.07);
 
@@ -63,6 +66,18 @@
   --radius-md: 10px;
   --radius-lg: 12px;
   --radius-pill: 999px;
+
+  /* Spacing scale — formalized 4px-based steps for new UI. Adoption is
+     opportunistic: existing organic gaps migrate to the scale as their
+     surfaces are touched, not via a mechanical sweep. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
 
   /* Motion — codifies the UI animation philosophy (see AGENTS.md). The
      built-in `ease` curve is too weak and `ease-in` is banned for UI;
@@ -83,14 +98,29 @@
   --selected: #2563eb;
   --selected-soft: rgba(37, 99, 235, 0.16);
 
+  /* Focus affordances — two deliberate tiers (see the --selected note
+     above): inputs/selects wear the blue ring, buttons/links wear the
+     accent outline. --focus-ring-quiet is the muted halo for dense side
+     panels where the primary CTA must stay the loudest element. */
+  --focus-ring: 0 0 0 3px var(--selected-soft);
+  --focus-outline: 2px solid var(--accent);
+  --focus-ring-quiet: 0 0 0 3px rgba(28, 27, 26, 0.08);
+
   /* Custom <select> chevron painted by the shared select rule in
      packages/components/src/styles.css. Tokenized so the data-URI stroke
      color follows the theme instead of being restated per theme block. */
   --select-chevron: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%2374716b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='3 5 6 8 9 5'/%3E%3C/svg%3E");
 
-  --serif: 'Source Serif Pro', 'Source Serif 4', 'Iowan Old Style', 'Apple Garamond', Georgia, 'Times New Roman', serif;
+  /* 'Source Serif 4 Variable' is self-hosted (styles/fonts.css) so the
+     editorial display face finally renders on every platform — before it,
+     Windows/Linux silently fell back to Georgia. */
+  --serif: 'Source Serif 4 Variable', 'Source Serif Pro', 'Source Serif 4', 'Iowan Old Style', 'Apple Garamond', Georgia, 'Times New Roman', serif;
   --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei UI', 'Noto Sans', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  /* Intent alias: display-scale headings reach for --display, body prose
+     for --serif, so a future split (e.g. an optical-size axis face) is a
+     one-token change. */
+  --display: var(--serif);
 
   --prose-font-size: 15px;
   --prose-line-height: 1.75;
@@ -146,8 +176,11 @@
 
   --shadow-xs: 0 1px 0 rgba(0, 0, 0, 0.2);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3), 0 1px 3px rgba(0, 0, 0, 0.2);
+  --shadow-lift: 0 3px 12px rgba(0, 0, 0, 0.35), 0 1px 4px rgba(0, 0, 0, 0.25);
   --shadow-md: 0 6px 24px rgba(0, 0, 0, 0.4), 0 2px 6px rgba(0, 0, 0, 0.25);
   --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.6), 0 8px 16px rgba(0, 0, 0, 0.3);
+
+  --focus-ring-quiet: 0 0 0 3px rgba(255, 255, 255, 0.10);
 
   --select-chevron: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%239a9690' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='3 5 6 8 9 5'/%3E%3C/svg%3E");
 
@@ -201,8 +234,11 @@
 
     --shadow-xs: 0 1px 0 rgba(0, 0, 0, 0.2);
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3), 0 1px 3px rgba(0, 0, 0, 0.2);
+    --shadow-lift: 0 3px 12px rgba(0, 0, 0, 0.35), 0 1px 4px rgba(0, 0, 0, 0.25);
     --shadow-md: 0 6px 24px rgba(0, 0, 0, 0.4), 0 2px 6px rgba(0, 0, 0, 0.25);
     --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.6), 0 8px 16px rgba(0, 0, 0, 0.3);
+
+    --focus-ring-quiet: 0 0 0 3px rgba(255, 255, 255, 0.10);
 
     --select-chevron: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%239a9690' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='3 5 6 8 9 5'/%3E%3C/svg%3E");
 

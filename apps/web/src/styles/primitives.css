@@ -29,16 +29,15 @@
 }
 
 /* Entry sidebar form fields keep a quieter, neutral focus so the orange
-   "Create" CTA stays the loudest thing in the panel. A low-opacity black
-   halo reads as "focused" without re-introducing the global blue/accent
-   ring. Using rgba directly because the Next CSS pipeline collapses
-   `color-mix(in srgb, var(--text) 8%, transparent)` to a solid var(--text)
-   ring (would render a 3px black band — too loud). */
+   "Create" CTA stays the loudest thing in the panel. --focus-ring-quiet
+   carries a per-theme low-opacity halo (black in light, white in dark)
+   that reads as "focused" without re-introducing the global blue/accent
+   ring. */
 .entry-side input:focus,
 .entry-side textarea:focus,
 .entry-side select:focus {
   border-color: var(--text);
-  box-shadow: 0 0 0 3px rgba(28, 27, 26, 0.08);
+  box-shadow: var(--focus-ring-quiet);
 }
 
 code {

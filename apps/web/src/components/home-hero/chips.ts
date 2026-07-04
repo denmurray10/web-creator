@@ -98,6 +98,7 @@ const HOME_HERO_CHIP_CATALOG: ReadonlyArray<HomeHeroChip> = [
     icon: 'palette',
     group: 'create',
     description: 'Interactive app mockups',
+    hint: 'Design a full interactive web experience through the guided design process.',
     // Route every visible web-design start through the gated AI Web Designer
     // process. Visual values are derived from the brief or an explicit source;
     // the scenario does not bind the opinionated web-prototype seed by default.

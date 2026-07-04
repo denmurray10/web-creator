@@ -5,13 +5,13 @@
   "title": "AI Web Designer",
   "title_i18n": {
     "en": "AI Web Designer",
-    "zh-CN": "AI Web Designer"
+    "zh-CN": "AI 网页设计师"
   },
   "version": "0.1.0",
   "description": "Gated website creation scenario that combines Open Design's local-first architecture with AI Web Designer's guided design process.",
   "description_i18n": {
     "en": "Gated website creation scenario that combines Open Design's local-first architecture with AI Web Designer's guided design process.",
-    "zh-CN": "Gated website creation scenario that combines Open Design's local-first architecture with AI Web Designer's guided design process."
+    "zh-CN": "分阶段把关的网站创建场景，将 Open Design 的本地优先架构与 AI 网页设计师的引导式设计流程相结合。"
   },
   "license": "MIT",
   "author": {

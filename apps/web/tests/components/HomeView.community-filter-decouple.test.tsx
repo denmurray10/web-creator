@@ -49,6 +49,9 @@ function makeHomePlugin(
 const PLUGINS = [
   makeHomePlugin('example-web-prototype', 'prototype'),
   makeHomePlugin('example-simple-deck', 'deck'),
+  // The rail's web-design chips dispatch to the gated designer scenario; the
+  // chip only binds when its plugin id resolves against the installed list.
+  makeHomePlugin('od-website-designer', 'prototype'),
 ];
 
 const DUPLICABLE_PLUGINS = [
@@ -100,9 +103,9 @@ describe('HomeView community filter decoupling', () => {
     expect(ariaSelected('plugins-home-pill-category-prototype')).toBe('false');
 
     // Picking another chip drives the composer, not the gallery filter.
-    fireEvent.click(await screen.findByTestId('home-hero-rail-deck'));
+    fireEvent.click(await screen.findByTestId('home-hero-rail-wireframe'));
     await waitFor(() => {
-      expect(screen.getByTestId('home-hero-template-trigger').textContent).toContain('Slide deck');
+      expect(screen.getByTestId('home-hero-template-trigger').textContent).toContain('Wireframe');
     });
     expect(ariaSelected('plugins-home-pill-category-all')).toBe('true');
     expect(ariaSelected('plugins-home-pill-category-deck')).toBe('false');

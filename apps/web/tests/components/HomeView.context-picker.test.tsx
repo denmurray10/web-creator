@@ -62,6 +62,9 @@ const DECK_SKILL: SkillSummary = {
 };
 
 const WEB_PROTOTYPE_PLUGIN = makePlugin('example-web-prototype', 'Web Prototype');
+// The rail's web-design chips dispatch to the gated designer scenario; the
+// chip only binds when its plugin id resolves against the installed list.
+const WEBSITE_DESIGNER_PLUGIN = makePlugin('od-website-designer', 'AI Web Designer');
 const MCP_SERVER: McpServerConfig = {
   id: 'linear',
   label: 'Linear',
@@ -305,7 +308,7 @@ describe('HomeView context picker', () => {
   it('clears an active type chip when the user picks a skill (#2972)', async () => {
     const fetchMock = vi.fn<typeof fetch>(async (url) => {
       if (typeof url === 'string' && url === '/api/plugins') {
-        return new Response(JSON.stringify({ plugins: [WEB_PROTOTYPE_PLUGIN] }), {
+        return new Response(JSON.stringify({ plugins: [WEB_PROTOTYPE_PLUGIN, WEBSITE_DESIGNER_PLUGIN] }), {
           status: 200,
           headers: { 'content-type': 'application/json' },
         });
@@ -357,13 +360,13 @@ describe('HomeView context picker', () => {
       skillId: DECK_SKILL.id,
       projectKind: 'deck',
     }));
-    expect(onSubmit.mock.calls[0]?.[0]?.pluginId).not.toBe('example-web-prototype');
+    expect(onSubmit.mock.calls[0]?.[0]?.pluginId).not.toBe('od-website-designer');
   });
 
   it('clears an active skill when the user picks a type chip (#2972)', async () => {
     const fetchMock = vi.fn<typeof fetch>(async (url) => {
       if (typeof url === 'string' && url === '/api/plugins') {
-        return new Response(JSON.stringify({ plugins: [WEB_PROTOTYPE_PLUGIN] }), {
+        return new Response(JSON.stringify({ plugins: [WEB_PROTOTYPE_PLUGIN, WEBSITE_DESIGNER_PLUGIN] }), {
           status: 200,
           headers: { 'content-type': 'application/json' },
         });
@@ -371,8 +374,8 @@ describe('HomeView context picker', () => {
       if (typeof url === 'string' && url.includes('/apply')) {
         return new Response(JSON.stringify({
           appliedPlugin: {
-            snapshotId: 'snap-web-prototype',
-            pluginId: 'example-web-prototype',
+            snapshotId: 'snap-website-designer',
+            pluginId: 'od-website-designer',
             pluginVersion: '1.0.0',
             inputs: {},
           },
@@ -426,7 +429,7 @@ describe('HomeView context picker', () => {
     fireEvent.click(screen.getByTestId('home-hero-submit'));
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
-      pluginId: 'example-web-prototype',
+      pluginId: 'od-website-designer',
       skillId: null,
       projectKind: 'prototype',
     })));

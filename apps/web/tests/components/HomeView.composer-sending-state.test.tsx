@@ -60,6 +60,22 @@ const WEB_PROTOTYPE_PLUGIN = {
   },
 };
 
+// The prototype rail chip dispatches to the gated designer scenario; it must
+// be in the installed list for the chip to bind.
+const WEBSITE_DESIGNER_PLUGIN = {
+  ...WEB_PROTOTYPE_PLUGIN,
+  id: 'od-website-designer',
+  title: 'AI Web Designer',
+  source: '/tmp/website-designer',
+  fsPath: '/tmp/website-designer',
+  manifest: {
+    ...WEB_PROTOTYPE_PLUGIN.manifest,
+    name: 'od-website-designer',
+    title: 'AI Web Designer',
+    description: 'Gated website design workflow.',
+  },
+};
+
 function renderHome(onSubmit: (payload: unknown) => Promise<boolean> | void) {
   // Keep the first-run guide quiet so sheen classes never race the
   // sending-state classes asserted below.
@@ -148,11 +164,11 @@ describe('home composer sending state', () => {
       .mockResolvedValueOnce(true);
 
     writeHomeGuideStage('done');
-    // The prototype rail binds the example plugin, so its apply roundtrip
-    // must succeed for submit() to reach onSubmit.
+    // The prototype rail binds the designer scenario plugin, so its apply
+    // roundtrip must succeed for submit() to reach onSubmit.
     vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL) => {
       if (typeof url === 'string' && url === '/api/plugins') {
-        return new Response(JSON.stringify({ plugins: [WEB_PROTOTYPE_PLUGIN] }), {
+        return new Response(JSON.stringify({ plugins: [WEB_PROTOTYPE_PLUGIN, WEBSITE_DESIGNER_PLUGIN] }), {
           status: 200,
           headers: { 'content-type': 'application/json' },
         });

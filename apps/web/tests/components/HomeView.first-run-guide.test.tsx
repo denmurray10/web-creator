@@ -173,9 +173,24 @@ describe('Home first-run guide trail', () => {
         od: { kind: 'scenario', taskKind: 'new-generation' },
       },
     };
+    // The prototype rail chip dispatches to the gated designer scenario; it
+    // must be in the installed list for the chip to bind.
+    const WEBSITE_DESIGNER_PLUGIN = {
+      ...WEB_PROTOTYPE_PLUGIN,
+      id: 'od-website-designer',
+      title: 'AI Web Designer',
+      source: '/tmp/website-designer',
+      fsPath: '/tmp/website-designer',
+      manifest: {
+        ...WEB_PROTOTYPE_PLUGIN.manifest,
+        name: 'od-website-designer',
+        title: 'AI Web Designer',
+        description: 'Gated website design workflow.',
+      },
+    };
     vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL) => {
       if (typeof url === 'string' && url === '/api/plugins') {
-        return new Response(JSON.stringify({ plugins: [WEB_PROTOTYPE_PLUGIN] }), {
+        return new Response(JSON.stringify({ plugins: [WEB_PROTOTYPE_PLUGIN, WEBSITE_DESIGNER_PLUGIN] }), {
           status: 200,
           headers: { 'content-type': 'application/json' },
         });

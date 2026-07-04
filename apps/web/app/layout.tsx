@@ -15,7 +15,9 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#F4EFE6',
+  // Matches --bg in src/styles/tokens.css so browser chrome blends with the
+  // app surface instead of the stale pre-rebrand cream.
+  themeColor: '#faf9f7',
 };
 
 /**

@@ -38,6 +38,13 @@
   border-color: var(--accent-hover);
 }
 
+/* Decisive press feedback, mirroring the global button.primary:active rule
+   in apps/web/src/styles/entrance.css. */
+.primary:active:not(:disabled) {
+  transform: scale(0.97);
+  transition: transform 80ms var(--ease-out, ease);
+}
+
 .primaryGhost {
   background: var(--bg-panel);
   border-color: var(--accent);

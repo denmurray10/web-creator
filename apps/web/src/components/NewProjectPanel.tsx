@@ -164,6 +164,12 @@ const TAB_LABEL_KEYS: Record<CreateTab, keyof Dict> = {
   other: 'newproj.tabOther',
 };
 
+const VISIBLE_CREATE_TABS: CreateTab[] = ['prototype', 'template', 'other'];
+
+function visibleCreateTab(tab: CreateTab): CreateTab {
+  return VISIBLE_CREATE_TABS.includes(tab) ? tab : 'prototype';
+}
+
 // Maps the New Project tab + media surface to the apply-result target
 // kind enum. `media` collapses to image/video/audio inside callers;
 // this helper covers the non-media tabs and the live-artifact special
@@ -287,7 +293,7 @@ export function NewProjectPanel({
   const [workingDirError, setWorkingDirError] = useState<
     { message: string; details?: string } | null
   >(null);
-  const [tab, setTab] = useState<CreateTab>(initialTab);
+  const [tab, setTab] = useState<CreateTab>(() => visibleCreateTab(initialTab));
   // P0 analytics — fire surface_view once per (panel mount, tab) pair so the
   // funnel sees both initial open and tab switches without double-counting on
   // unrelated re-renders. Ref keys on a tab string because the panel is a
@@ -796,7 +802,7 @@ export function NewProjectPanel({
           <Icon name="chevron-left" size={16} strokeWidth={2} />
         </button>
         <div className="newproj-tabs" role="tablist" ref={tabsRef}>
-          {(Object.keys(TAB_LABEL_KEYS) as CreateTab[]).map((entry) => (
+          {VISIBLE_CREATE_TABS.map((entry) => (
             <button
               key={entry}
               role="tab"

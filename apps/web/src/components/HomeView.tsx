@@ -2312,12 +2312,19 @@ export function HomeView({
 
 function projectKindForSkill(skill: SkillSummary | null): ProjectKind | null {
   if (!skill) return null;
-  if (skill.mode === 'deck') return 'deck';
   if (skill.mode === 'prototype') return 'prototype';
-  if (skill.mode === 'template') return 'template';
-  if (skill.mode === 'image' || skill.surface === 'image') return 'image';
-  if (skill.mode === 'video' || skill.surface === 'video') return 'video';
-  if (skill.mode === 'audio' || skill.surface === 'audio') return 'audio';
+  if (
+    skill.mode === 'deck' ||
+    skill.mode === 'template' ||
+    skill.mode === 'image' ||
+    skill.mode === 'video' ||
+    skill.mode === 'audio' ||
+    skill.surface === 'image' ||
+    skill.surface === 'video' ||
+    skill.surface === 'audio'
+  ) {
+    return 'prototype';
+  }
   return 'other';
 }
 

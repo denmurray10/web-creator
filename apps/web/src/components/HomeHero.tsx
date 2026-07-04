@@ -651,8 +651,8 @@ export const HomeHero = forwardRef<HomeHeroHandle, Props>(function HomeHero(
       : null,
     [activeChipId],
   );
-  // Footer Template picker options: the ordered create-scenario chips (pure
-  // project-type templates — Slides / Prototype / Wireframe / Document / …).
+  // Footer Template picker options: the ordered visible web-design scenario
+  // chips (Prototype / Wireframe / Mobile).
   // Excludes action chips (Brand Kit / Figma) that navigate away instead of
   // seeding a template, so the dropdown matches the rail's template set.
   const templateChips = useMemo(
@@ -3542,11 +3542,9 @@ export function homeHeroExamplePluginsForChip(
   plugins: InstalledPluginRecord[],
   locale: Locale,
 ): InstalledPluginRecord[] {
-  // The top-level rail is a curated showcase capped at 18 for most chips. The
-  // deck chip is the exception: surface the FULL slide-template library so every
-  // bundled deck is reachable as an example prompt straight from "All" (without
-  // first picking a sub-category), keeping the rail in parity with the Community
-  // section's "Slides" count.
+  // The example showcase is capped at 18 for most chips. Deck remains uncapped
+  // for legacy/plugin-entry flows so the full slide-template library is still
+  // reachable when a deck skill is explicitly selected.
   const showcaseLimit = chipId === 'deck' ? Number.POSITIVE_INFINITY : 18;
   const presets = plugins
     .filter((plugin) => !EXAMPLE_PRESET_HIDDEN_PLUGIN_IDS.has(plugin.id))

@@ -2,7 +2,20 @@ import { describe, expect, it } from 'vitest';
 import {
   DESIGN_DIRECTIONS,
   findDirectionByLabel,
+  renderDirectionSpecBlock,
 } from '../src/prompts/directions.js';
+
+describe('renderDirectionSpecBlock', () => {
+  it('provides neutral derivation guidance without bundled visual values', () => {
+    const block = renderDirectionSpecBlock();
+
+    expect(block).toContain('## Bespoke visual system derivation');
+    expect(block).toContain('Derive the visual system from the current brief only');
+    expect(block).not.toContain('oklch(');
+    expect(block).not.toContain('Linear / Vercel');
+    expect(block).not.toContain('--accent:');
+  });
+});
 
 describe('findDirectionByLabel', () => {
   it('matches by exact label', () => {

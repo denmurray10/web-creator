@@ -86,6 +86,20 @@ describe('composeSystemPrompt — activeStageBlocks splice (spec §23.4)', () =>
 });
 
 describe('composeSystemPrompt', () => {
+  it('derives an unbranded visual system without preset styling rules', () => {
+    const prompt = composeSystemPrompt({ metadata: { kind: 'prototype' } as any });
+
+    expect(prompt).toContain('## Bespoke visual system derivation');
+    expect(prompt).toContain('derive a bespoke visual system from the current brief');
+    expect(prompt).toContain('Do not force gradients');
+    expect(prompt).not.toContain('pick the best-matching direction yourself');
+    expect(prompt).not.toContain('primary action color, a secondary/domain accent');
+    expect(prompt).not.toContain('Pair a display face with a quieter body face');
+    expect(prompt).not.toContain('One accent colour, used at most twice per screen');
+    expect(prompt).not.toContain('oklch(58% 0.18 255)');
+    expect(prompt).not.toContain('Modern minimal — Linear / Vercel');
+  });
+
   it('injects Chinese quick brief guidance when the UI locale is zh-CN', () => {
     const prompt = composeSystemPrompt({ locale: 'zh-CN' });
 

@@ -1,0 +1,174 @@
+{
+  "$schema": "https://open-design.ai/schemas/plugin.v1.json",
+  "specVersion": "1.0.0",
+  "name": "od-website-designer",
+  "title": "AI Web Designer",
+  "title_i18n": {
+    "en": "AI Web Designer",
+    "zh-CN": "AI Web Designer"
+  },
+  "version": "0.1.0",
+  "description": "Gated website creation scenario that combines Open Design's local-first architecture with AI Web Designer's guided design process.",
+  "description_i18n": {
+    "en": "Gated website creation scenario that combines Open Design's local-first architecture with AI Web Designer's guided design process.",
+    "zh-CN": "Gated website creation scenario that combines Open Design's local-first architecture with AI Web Designer's guided design process."
+  },
+  "license": "MIT",
+  "author": {
+    "name": "Open Design",
+    "url": "https://github.com/nexu-io"
+  },
+  "homepage": "https://github.com/nexu-io/open-design/tree/main/plugins/_official/scenarios/od-website-designer",
+  "tags": [
+    "scenario",
+    "first-party",
+    "website",
+    "gated",
+    "ai-web-designer",
+    "design-system"
+  ],
+  "compat": {
+    "agentSkills": [
+      {
+        "path": "./SKILL.md"
+      }
+    ]
+  },
+  "od": {
+    "kind": "scenario",
+    "taskKind": "new-generation",
+    "scenario": "website-designer",
+    "mode": "scenario",
+    "context": {
+      "craft": [
+        "accessibility-baseline",
+        "state-coverage"
+      ],
+      "skills": [
+        {
+          "path": "./SKILL.md"
+        }
+      ]
+    },
+    "pipeline": {
+      "stages": [
+        {
+          "id": "brief",
+          "atoms": [
+            "discovery-question-form"
+          ]
+        },
+        {
+          "id": "design-contract",
+          "atoms": [
+            "todo-write"
+          ]
+        },
+        {
+          "id": "direction-lock",
+          "atoms": [
+            "direction-picker"
+          ]
+        },
+        {
+          "id": "structure",
+          "atoms": [
+            "todo-write"
+          ]
+        },
+        {
+          "id": "generate",
+          "atoms": [
+            "file-write",
+            "live-artifact"
+          ]
+        },
+        {
+          "id": "quality-gate",
+          "atoms": [
+            "critique-theater"
+          ],
+          "repeat": true,
+          "until": "critique.score>=4 || iterations>=3"
+        },
+        {
+          "id": "screenshot-qa",
+          "atoms": [
+            "build-test",
+            "critique-theater"
+          ]
+        },
+        {
+          "id": "handoff",
+          "atoms": [
+            "handoff"
+          ]
+        }
+      ]
+    },
+    "capabilities": [
+      "prompt:inject",
+      "pipeline:*",
+      "fs:read",
+      "fs:write",
+      "network",
+      "subprocess"
+    ],
+    "useCase": {
+      "query": {
+        "en": "Design and build a website for {{siteGoal}}. Derive visual decisions from the user's brief, supplied references, selected design system, or explicit approval; do not apply preset palettes, font stacks, or named archetypes. Use gated approval around the brief, design contract, visual hypothesis, structure, generation, quality review, screenshot QA, and handoff.",
+        "zh-CN": "Design and build a website for {{siteGoal}}. Derive visual decisions from the user's brief, supplied references, selected design system, or explicit approval; do not apply preset palettes, font stacks, or named archetypes. Use gated approval around the brief, design contract, visual hypothesis, structure, generation, quality review, screenshot QA, and handoff."
+      },
+      "exampleOutputs": []
+    },
+    "inputs": [
+      {
+        "name": "siteGoal",
+        "type": "string",
+        "required": true,
+        "label": "Site goal",
+        "placeholder": "launch a premium SaaS landing page for design-led agencies"
+      },
+      {
+        "name": "audience",
+        "type": "string",
+        "required": false,
+        "label": "Audience",
+        "placeholder": "founders, creative directors, internal operators"
+      },
+      {
+        "name": "brandContext",
+        "type": "string",
+        "required": false,
+        "label": "Brand context",
+        "placeholder": "existing brand, desired tone, palette, typography, assets, constraints"
+      },
+      {
+        "name": "pageScope",
+        "type": "string",
+        "required": false,
+        "label": "Page scope",
+        "placeholder": "one landing page, homepage plus pricing, dashboard shell, full marketing site"
+      },
+      {
+        "name": "referenceUrl",
+        "type": "string",
+        "required": false,
+        "label": "Reference URL",
+        "placeholder": "https://example.com"
+      },
+      {
+        "name": "qualityMode",
+        "type": "string",
+        "required": false,
+        "default": "standard",
+        "label": "Quality mode",
+        "options": [
+          "fast",
+          "standard",
+          "studio"
+        ]
+      }
+    ]
+  }
+}

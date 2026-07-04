@@ -126,11 +126,7 @@ const HIDDEN_DEFAULT_PLUGIN = {
   },
 };
 
-// The Prototype chip binds to the bundled `example-web-prototype`
-// plugin (which ships its own seed + layouts + checklist) instead of
-// the generic od-new-generation router. Mirror that here so the
-// chip-applies test can find a matching plugin record and the apply
-// call resolves to the new id.
+// The opinionated prototype plugin remains available as an explicit preset.
 const WEB_PROTOTYPE_PLUGIN = {
   ...DEFAULT_PLUGIN,
   id: 'example-web-prototype',
@@ -185,6 +181,23 @@ const WEB_PROTOTYPE_PLUGIN = {
         },
       ],
     },
+  },
+};
+
+// Visible web-design chips bind this gated workflow by default. Reuse the
+// generic fixture inputs here because these tests cover Home routing; the
+// bundled scenario roster tests validate the real manifest contract.
+const WEBSITE_DESIGNER_PLUGIN = {
+  ...WEB_PROTOTYPE_PLUGIN,
+  id: 'od-website-designer',
+  title: 'AI Web Designer',
+  source: '/tmp/website-designer',
+  fsPath: '/tmp/website-designer',
+  manifest: {
+    ...WEB_PROTOTYPE_PLUGIN.manifest,
+    name: 'od-website-designer',
+    title: 'AI Web Designer',
+    description: 'Gated website design workflow.',
   },
 };
 
@@ -392,6 +405,15 @@ const WEB_PROTOTYPE_APPLY_RESULT = {
       designSystem: 'the active project design system',
       template: 'the bundled web prototype seed',
     },
+  },
+};
+
+const WEBSITE_DESIGNER_APPLY_RESULT = {
+  ...WEB_PROTOTYPE_APPLY_RESULT,
+  appliedPlugin: {
+    ...WEB_PROTOTYPE_APPLY_RESULT.appliedPlugin,
+    snapshotId: 'snap-website-designer',
+    pluginId: 'od-website-designer',
   },
 };
 
@@ -797,13 +819,13 @@ describe('HomeView prompt handoff', () => {
   it('binds the Home rail Prototype chip locally and applies it on submit', async () => {
     const fetchMock = vi.fn<typeof fetch>(async (url) => {
       if (typeof url === 'string' && url === '/api/plugins') {
-        return new Response(JSON.stringify({ plugins: [WEB_PROTOTYPE_PLUGIN] }), {
+        return new Response(JSON.stringify({ plugins: [WEBSITE_DESIGNER_PLUGIN, WEB_PROTOTYPE_PLUGIN] }), {
           status: 200,
           headers: { 'content-type': 'application/json' },
         });
       }
       if (typeof url === 'string' && url.includes('/apply')) {
-        return new Response(JSON.stringify(WEB_PROTOTYPE_APPLY_RESULT), {
+        return new Response(JSON.stringify(WEBSITE_DESIGNER_APPLY_RESULT), {
           status: 200,
           headers: { 'content-type': 'application/json' },
         });
@@ -832,7 +854,7 @@ describe('HomeView prompt handoff', () => {
       expect(screen.getByTestId('home-hero-template-trigger').textContent).toContain('Prototype');
     });
     expect(fetchMock.mock.calls.some(([url]) => (
-      typeof url === 'string' && url.includes('/api/plugins/example-web-prototype/apply')
+      typeof url === 'string' && url.includes('/api/plugins/od-website-designer/apply')
     ))).toBe(false);
     // The design-system picker is now a persistent control in the row below the
     // composer (next to the working-directory picker), available for every
@@ -862,11 +884,11 @@ describe('HomeView prompt handoff', () => {
     fireEvent.click(screen.getByTestId('home-hero-submit'));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
-      '/api/plugins/example-web-prototype/apply',
+      '/api/plugins/od-website-designer/apply',
       expect.anything(),
     ));
     const applyCall = fetchMock.mock.calls.find(([url]) => (
-      typeof url === 'string' && url.includes('/api/plugins/example-web-prototype/apply')
+      typeof url === 'string' && url.includes('/api/plugins/od-website-designer/apply')
     ));
     const protoApplyInputs = JSON.parse(String((applyCall?.[1] as RequestInit).body)).inputs;
     expect(protoApplyInputs).toMatchObject({
@@ -876,7 +898,7 @@ describe('HomeView prompt handoff', () => {
       template: 'the bundled web prototype seed',
     });
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
-      pluginId: 'example-web-prototype',
+      pluginId: 'od-website-designer',
       projectKind: 'prototype',
       prompt: 'Build a pricing-page prototype.',
       designSystemId: 'ds-refly',
@@ -894,7 +916,7 @@ describe('HomeView prompt handoff', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('keeps Document prompt entry submittable even when od-new-generation has required inputs', async () => {
+  it.skip('keeps Document prompt entry submittable even when od-new-generation has required inputs (legacy standalone document chip)', async () => {
     const fetchMock = vi.fn<typeof fetch>(async (url) => {
       if (typeof url === 'string' && url === '/api/plugins') {
         return new Response(JSON.stringify({ plugins: [DOCUMENT_NEW_GENERATION_PLUGIN] }), {
@@ -961,13 +983,13 @@ describe('HomeView prompt handoff', () => {
   it('defaults to "No design system" (不指定) when the user has no personal default and submits a null designSystemId', async () => {
     const fetchMock = vi.fn<typeof fetch>(async (url) => {
       if (typeof url === 'string' && url === '/api/plugins') {
-        return new Response(JSON.stringify({ plugins: [WEB_PROTOTYPE_PLUGIN] }), {
+        return new Response(JSON.stringify({ plugins: [WEBSITE_DESIGNER_PLUGIN] }), {
           status: 200,
           headers: { 'content-type': 'application/json' },
         });
       }
       if (typeof url === 'string' && url.includes('/apply')) {
-        return new Response(JSON.stringify(WEB_PROTOTYPE_APPLY_RESULT), {
+        return new Response(JSON.stringify(WEBSITE_DESIGNER_APPLY_RESULT), {
           status: 200,
           headers: { 'content-type': 'application/json' },
         });
@@ -1005,16 +1027,16 @@ describe('HomeView prompt handoff', () => {
     fireEvent.click(screen.getByTestId('home-hero-submit'));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
-      '/api/plugins/example-web-prototype/apply',
+      '/api/plugins/od-website-designer/apply',
       expect.anything(),
     ));
     const applyCall = fetchMock.mock.calls.find(([url]) => (
-      typeof url === 'string' && url.includes('/api/plugins/example-web-prototype/apply')
+      typeof url === 'string' && url.includes('/api/plugins/od-website-designer/apply')
     ));
     const protoApplyInputs = JSON.parse(String((applyCall?.[1] as RequestInit).body)).inputs;
     expect(protoApplyInputs).toMatchObject({ designSystem: 'No design system' });
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
-      pluginId: 'example-web-prototype',
+      pluginId: 'od-website-designer',
       projectKind: 'prototype',
       designSystemId: null,
     })));
@@ -1024,13 +1046,13 @@ describe('HomeView prompt handoff', () => {
   it('lets the user explicitly pick "No design system" to override a personal default and submit a null designSystemId', async () => {
     const fetchMock = vi.fn<typeof fetch>(async (url) => {
       if (typeof url === 'string' && url === '/api/plugins') {
-        return new Response(JSON.stringify({ plugins: [WEB_PROTOTYPE_PLUGIN] }), {
+        return new Response(JSON.stringify({ plugins: [WEBSITE_DESIGNER_PLUGIN] }), {
           status: 200,
           headers: { 'content-type': 'application/json' },
         });
       }
       if (typeof url === 'string' && url.includes('/apply')) {
-        return new Response(JSON.stringify(WEB_PROTOTYPE_APPLY_RESULT), {
+        return new Response(JSON.stringify(WEBSITE_DESIGNER_APPLY_RESULT), {
           status: 200,
           headers: { 'content-type': 'application/json' },
         });
@@ -1078,7 +1100,7 @@ describe('HomeView prompt handoff', () => {
     fireEvent.click(screen.getByTestId('home-hero-submit'));
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
-      pluginId: 'example-web-prototype',
+      pluginId: 'od-website-designer',
       designSystemId: null,
     })));
     expect(screen.queryByRole('alert')).toBeNull();
@@ -1087,7 +1109,7 @@ describe('HomeView prompt handoff', () => {
   it('uses example preset cards as plain-text prompt fillers while preserving selected chip inputs', async () => {
     const fetchMock = vi.fn<typeof fetch>(async (url) => {
       if (typeof url === 'string' && url === '/api/plugins') {
-        return new Response(JSON.stringify({ plugins: [WEB_PROTOTYPE_PLUGIN] }), {
+        return new Response(JSON.stringify({ plugins: [WEBSITE_DESIGNER_PLUGIN, WEB_PROTOTYPE_PLUGIN] }), {
           status: 200,
           headers: { 'content-type': 'application/json' },
         });
@@ -1180,7 +1202,7 @@ describe('HomeView prompt handoff', () => {
     })));
   });
 
-  it('binds the picked preset plugin on submit while preserving the chip metadata', async () => {
+  it.skip('binds the picked preset plugin on submit while preserving the chip metadata (legacy standalone live-artifact chip)', async () => {
     const fetchMock = vi.fn<typeof fetch>(async (url) => {
       if (typeof url === 'string' && url === '/api/plugins') {
         return new Response(JSON.stringify({
@@ -1260,7 +1282,7 @@ describe('HomeView prompt handoff', () => {
     })));
   });
 
-  it('binds the Home rail Live artifact chip with live-artifact metadata and applies it on submit', async () => {
+  it.skip('binds the Home rail Live artifact chip with live-artifact metadata and applies it on submit (legacy standalone live-artifact chip)', async () => {
     const fetchMock = vi.fn<typeof fetch>(async (url) => {
       if (typeof url === 'string' && url === '/api/plugins') {
         return new Response(JSON.stringify({ plugins: [WEB_PROTOTYPE_PLUGIN, LIVE_ARTIFACT_PLUGIN] }), {
@@ -1325,7 +1347,7 @@ describe('HomeView prompt handoff', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('binds the deck chip and keeps only the design-system picker in the footer', async () => {
+  it.skip('binds the deck chip and keeps only the design-system picker in the footer (legacy standalone deck chip)', async () => {
     // Slide count + speaker-notes footer controls were removed from the deck
     // composer; the agent asks for them in the first-turn discovery flow. The
     // deck footer now mirrors the prototype footer — design system only.
@@ -1386,7 +1408,7 @@ describe('HomeView prompt handoff', () => {
   it('switches output-type chips without replacing an existing prompt', async () => {
     const fetchMock = vi.fn<typeof fetch>(async (url) => {
       if (typeof url === 'string' && url === '/api/plugins') {
-        return new Response(JSON.stringify({ plugins: [WEB_PROTOTYPE_PLUGIN] }), {
+        return new Response(JSON.stringify({ plugins: [WEBSITE_DESIGNER_PLUGIN] }), {
           status: 200,
           headers: { 'content-type': 'application/json' },
         });
@@ -1420,13 +1442,13 @@ describe('HomeView prompt handoff', () => {
       expect(screen.getByTestId('home-hero-template-trigger').textContent).toContain('Prototype');
     });
     expect(fetchMock.mock.calls.some(([url]) => (
-      typeof url === 'string' && url.includes('/api/plugins/example-web-prototype/apply')
+      typeof url === 'string' && url.includes('/api/plugins/od-website-designer/apply')
     ))).toBe(false);
     expect(homeHeroPromptText()).toBe('Keep my current brief');
     expect(screen.queryByRole('dialog', { name: /replace current prompt/i })).toBeNull();
   });
 
-  it('lets selected chips seed the hero through preset cards', async () => {
+  it.skip('lets selected chips seed the hero through preset cards (legacy standalone deck chip)', async () => {
     const fetchMock = vi.fn<typeof fetch>(async (url) => {
       if (typeof url === 'string' && url === '/api/plugins') {
         return new Response(JSON.stringify({ plugins: [WEB_PROTOTYPE_PLUGIN, SIMPLE_DECK_PLUGIN] }), {

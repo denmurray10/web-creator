@@ -37,6 +37,7 @@ const SIBLINGS = new Map<string, { taskKind: string }>([
   ['od-plugin-authoring', { taskKind: 'new-generation' }],
   ['od-share-to-community', { taskKind: 'new-generation' }],
   ['od-web-effect-extractor', { taskKind: 'new-generation' }],
+  ['od-website-designer', { taskKind: 'new-generation' }],
   ['od-design-refine',    { taskKind: 'tune-collab' }],
   ['od-react-export',     { taskKind: 'tune-collab' }],
   ['od-nextjs-export',    { taskKind: 'tune-collab' }],
@@ -110,5 +111,42 @@ describe('plugins/_official/scenarios roster', () => {
     expect(manifest.od.context?.craft).toEqual(
       expect.arrayContaining(['typography', 'color', 'anti-ai-slop']),
     );
+  });
+
+  it('od-website-designer declares the gated AI Web Designer workflow', async () => {
+    const manifestPath = path.join(scenariosRoot, 'od-website-designer', 'open-design.json');
+    const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+    const stageIds = manifest.od.pipeline.stages.map((s: { id: string }) => s.id);
+
+    expect(stageIds).toEqual([
+      'brief',
+      'design-contract',
+      'direction-lock',
+      'structure',
+      'generate',
+      'quality-gate',
+      'screenshot-qa',
+      'handoff',
+    ]);
+    expect(manifest.od.context?.craft).toEqual([
+      'accessibility-baseline',
+      'state-coverage',
+    ]);
+    expect(manifest.od.capabilities).toEqual(
+      expect.arrayContaining(['prompt:inject', 'pipeline:*', 'fs:write']),
+    );
+    expect(manifest.od.inputs.map((input: { name: string }) => input.name)).toEqual(
+      expect.arrayContaining([
+        'siteGoal',
+        'audience',
+        'brandContext',
+        'pageScope',
+        'referenceUrl',
+        'qualityMode',
+      ]),
+    );
+    expect(
+      manifest.od.inputs.find((input: { name: string }) => input.name === 'qualityMode')?.options,
+    ).toEqual(['fast', 'standard', 'studio']);
   });
 });

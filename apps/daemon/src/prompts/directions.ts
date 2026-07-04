@@ -1,5 +1,5 @@
 /**
- * Built-in design direction library.
+ * Optional design direction library for explicit user selection.
  *
  * Distilled from huashu-design's "5 schools × 20 philosophies" idea: when
  * the user hasn't specified a brand and selected "Pick a direction for me"
@@ -234,47 +234,25 @@ export function renderDirectionFormBody(): string {
 }
 
 /**
- * The block we splice into the system prompt so the agent has each
- * direction's full spec inline (palette, fonts, posture). Used by the
- * discovery prompt to teach the agent *how* to bind a chosen direction
- * onto the seed template's `:root` variables.
+ * The block we splice into the system prompt when no real brand or design
+ * system is active. It deliberately avoids concrete palettes/font stacks:
+ * those must come from the user's brief, references, selected template, or a
+ * measured design system, not from a baked-in house style.
  */
 export function renderDirectionSpecBlock(): string {
-  const lines: string[] = [
-    '## Direction library — bind into `:root` when the user picks one',
+  return [
+    '## Bespoke visual system derivation',
     '',
-    'Each direction below carries a CSS-ready palette (OKLch values) and font stacks. When the user selects one in the direction-form, replace the seed template\'s `:root` block with that direction\'s palette and font stacks **verbatim** — do not improvise. Posture cues describe how that direction *behaves* (border weight, radius, accent budget); honour them in the layout choices.',
+    'No real brand/design-system source is active. Do not bind a preset direction, canned palette, named brand archetype, or house font stack.',
     '',
-  ];
-  for (const d of DESIGN_DIRECTIONS) {
-    lines.push(`### ${d.label}  \`(id: ${d.id})\``);
-    lines.push('');
-    lines.push(`**Mood:** ${d.mood}`);
-    lines.push('');
-    lines.push(`**References:** ${d.references.join(', ')}.`);
-    lines.push('');
-    lines.push('**Palette (drop into `:root`):**');
-    lines.push('');
-    lines.push('```css');
-    lines.push(`:root {`);
-    lines.push(`  --bg:      ${d.palette.bg};`);
-    lines.push(`  --surface: ${d.palette.surface};`);
-    lines.push(`  --fg:      ${d.palette.fg};`);
-    lines.push(`  --muted:   ${d.palette.muted};`);
-    lines.push(`  --border:  ${d.palette.border};`);
-    lines.push(`  --accent:  ${d.palette.accent};`);
-    lines.push('');
-    lines.push(`  --font-display: ${d.displayFont};`);
-    lines.push(`  --font-body:    ${d.bodyFont};`);
-    if (d.monoFont) lines.push(`  --font-mono:    ${d.monoFont};`);
-    lines.push(`}`);
-    lines.push('```');
-    lines.push('');
-    lines.push('**Posture:**');
-    for (const p of d.posture) lines.push(`- ${p}`);
-    lines.push('');
-  }
-  return lines.join('\n');
+    'Derive the visual system from the current brief only:',
+    '- Product category and audience decide density, contrast, rhythm, and content priority.',
+    '- Color tokens must be reasoned from the domain, mood, content, and any user-provided words. Use semantic tokens (`--bg`, `--surface`, `--fg`, `--muted`, `--border`, `--accent`) but choose the actual values for this run.',
+    '- Typography must fit the product voice. Use available system fonts unless the user supplied or requested a specific font.',
+    '- Radius, borders, shadows, and motion must follow the product use case, not a preset recipe.',
+    '- If the user asks for variants, make materially different concepts; otherwise choose one suitable bespoke system and state the rationale in one sentence before building.',
+    '- Never copy the Open Design app chrome, a previous run, or any bundled direction-library palette unless the user explicitly selected that reference.',
+  ].join('\n');
 }
 
 /** Look up a direction by its `label` (what the user sees in the form). */

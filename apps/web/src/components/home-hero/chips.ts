@@ -23,16 +23,13 @@ import type { ProjectKind, ProjectMetadata } from '@open-design/contracts';
 import type { DefaultScenarioPluginId } from '@open-design/contracts';
 import type { IconName } from '../Icon';
 
-// Plugin ids the chip rail can dispatch to. Most chips route to a
-// `DefaultScenarioPluginId` so the same fallback table the daemon
-// uses for naked Home queries stays the source of truth. Specialised
-// chips (HyperFrames lives under `plugins/_official/examples/hyperframes/`
-// and surfaces as the `example-hyperframes` bundled plugin id) bypass
-// the default table by carrying their own plugin id directly. The
-// curated union keeps typo safety while letting the rail evolve
-// independently of the default-binding mapping.
+// Plugin ids the chip rail can dispatch to. The creation rail is intentionally
+// web-design focused; deck, document, media, HyperFrames, and live-artifact
+// plugins remain available in the plugin catalog, but no longer start their
+// own project categories from Home.
 export type ChipScenarioPluginId =
   | DefaultScenarioPluginId
+  | 'od-website-designer'
   | 'example-hyperframes';
 
 export type ChipAction =
@@ -78,7 +75,7 @@ export interface HomeHeroChip {
   action: ChipAction;
 }
 
-export const HOME_HERO_CHIPS: ReadonlyArray<HomeHeroChip> = [
+const HOME_HERO_CHIP_CATALOG: ReadonlyArray<HomeHeroChip> = [
   {
     id: 'create-brand-kit',
     // Inline English fallback only — the rendered label is localized through
@@ -101,19 +98,14 @@ export const HOME_HERO_CHIPS: ReadonlyArray<HomeHeroChip> = [
     icon: 'palette',
     group: 'create',
     description: 'Interactive app mockups',
-    // Prototype now binds to the bundled `example-web-prototype` plugin,
-    // which ships `assets/template.html` (single-file HTML prototype
-    // seed), `references/layouts.md` (paste-ready section layouts), and
-    // a P0 checklist. The previous routing to the generic
-    // od-new-generation router left the agent to invent every section's
-    // CSS, producing inconsistent type scales and density between turns.
-    // Web-prototype's manifest owns the editable `{{fidelity}}`,
-    // `{{artifactKind}}`, `{{audience}}`, `{{designSystem}}`, and
-    // `{{template}}` slots; Home renders those placeholders inline.
+    // Route every visible web-design start through the gated AI Web Designer
+    // process. Visual values are derived from the brief or an explicit source;
+    // the scenario does not bind the opinionated web-prototype seed by default.
     action: {
       kind: 'apply-scenario',
-      pluginId: 'example-web-prototype',
+      pluginId: 'od-website-designer',
       projectKind: 'prototype',
+      inputs: { siteGoal: 'the user brief' },
     },
   },
   {
@@ -123,13 +115,12 @@ export const HOME_HERO_CHIPS: ReadonlyArray<HomeHeroChip> = [
     group: 'create',
     description: 'Lo-fi screens & flows',
     hint: 'Sketch lo-fi screens and flows to validate structure before visual design.',
-    // Wireframe reuses the battle-tested web-prototype seed but stamps a
-    // lo-fi fidelity so the agent stays in structural/greybox territory
-    // instead of jumping to high-fidelity styling.
+    // Wireframe uses the same gated process with a structural fidelity hint.
     action: {
       kind: 'apply-scenario',
-      pluginId: 'example-web-prototype',
+      pluginId: 'od-website-designer',
       projectKind: 'prototype',
+      inputs: { siteGoal: 'the user brief' },
       projectMetadata: {
         kind: 'prototype',
         fidelity: 'wireframe',
@@ -143,12 +134,12 @@ export const HOME_HERO_CHIPS: ReadonlyArray<HomeHeroChip> = [
     group: 'create',
     description: 'iOS & Android screens',
     hint: 'Lay out mobile screens for iOS and Android.',
-    // Mobile reuses the web-prototype seed but records mobile platform
-    // targets so the agent frames screens for handheld viewports.
+    // Mobile keeps native platform targets while sharing the gated process.
     action: {
       kind: 'apply-scenario',
-      pluginId: 'example-web-prototype',
+      pluginId: 'od-website-designer',
       projectKind: 'prototype',
+      inputs: { siteGoal: 'the user brief' },
       projectMetadata: {
         kind: 'prototype',
         platform: 'auto',
@@ -326,48 +317,47 @@ export const HOME_HERO_CHIPS: ReadonlyArray<HomeHeroChip> = [
   },
 ];
 
-export function chipsForGroup(group: ChipGroup): HomeHeroChip[] {
-  return HOME_HERO_CHIPS.filter((c) => c.group === group);
-}
-
-// Display order for the inline `create` scenario rail. The composer leads with
-// the slide deck ("Slides") followed by the core build scenarios in
-// decreasing generality (Prototype → Wireframe → Mobile → Document →
-// Animation), then the media scenarios. Brand Kit is intentionally omitted
-// here so it trails the scenario set — it dispatches into the Brand Kit tab
-// rather than seeding a scenario plugin. Any create chip not listed keeps its
-// catalog order after the explicit entries (see `orderedCreateChips`).
-export const CREATE_RAIL_ORDER = [
+const HIDDEN_STANDALONE_PROJECT_CHIP_IDS = new Set<string>([
   'deck',
-  'prototype',
-  'wireframe',
-  'mobile',
   'document',
   'hyperframes',
   'live-artifact',
   'image',
   'video',
   'audio',
+]);
+
+export const HOME_HERO_CHIPS: ReadonlyArray<HomeHeroChip> = HOME_HERO_CHIP_CATALOG.filter(
+  (chip) => !HIDDEN_STANDALONE_PROJECT_CHIP_IDS.has(chip.id),
+);
+
+export function chipsForGroup(group: ChipGroup): HomeHeroChip[] {
+  return HOME_HERO_CHIPS.filter((c) => c.group === group);
+}
+
+// Display order for the inline `create` scenario rail. The composer now leads
+// with web-design starts only: Prototype, Wireframe, and Mobile. Richer skills
+// like decks, documents, media, HyperFrames, and live artifacts stay available
+// through plugins, but no longer appear as standalone project categories here.
+// Brand Kit is intentionally omitted here so it trails the scenario set — it
+// dispatches into the Brand Kit tab rather than seeding a scenario plugin. Any
+// create chip not listed keeps its catalog order after the explicit entries
+// (see `orderedCreateChips`).
+export const CREATE_RAIL_ORDER = [
+  'prototype',
+  'wireframe',
+  'mobile',
 ] as const;
 
-// Chip ids the onboarding "build a design system" teaser intentionally omits.
-// Video and Audio are the trailing pure-media outputs in CREATE_RAIL_ORDER and
-// the least central to the design-system story, so they are the first to drop
-// when keeping the teaser chips to a single tidy row.
-const ONBOARDING_ARTIFACT_OMIT = new Set<string>(['video', 'audio']);
-
-// The artifact chips shown on the onboarding "build a design system" step — a
-// curated single-row subset of the create rail. Derived from CREATE_RAIL_ORDER
-// (not a separately maintained list) so it stays in the same priority order as
-// the Home rail and never drifts from the real template catalog.
-export const ONBOARDING_ARTIFACT_CHIP_IDS = CREATE_RAIL_ORDER.filter(
-  (id) => !ONBOARDING_ARTIFACT_OMIT.has(id),
-);
+// The artifact chips shown on the onboarding "build a design system" step.
+// Derived from CREATE_RAIL_ORDER so it stays in the same priority order as the
+// Home rail and never drifts from the visible web-design starts.
+export const ONBOARDING_ARTIFACT_CHIP_IDS = [...CREATE_RAIL_ORDER];
 
 // The `create` chips in rail-display order. Listed ids come first in
 // `CREATE_RAIL_ORDER`; any unlisted create chip (e.g. `create-brand-kit`)
 // trails in catalog order. Reordering through this helper keeps the catalog
-// data table stable while letting the rail lead with the slide deck.
+// data table stable while letting the rail lead with web-design starts.
 export function orderedCreateChips(): HomeHeroChip[] {
   const create = chipsForGroup('create');
   const listed = CREATE_RAIL_ORDER

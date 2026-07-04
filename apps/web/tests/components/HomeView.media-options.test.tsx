@@ -59,7 +59,7 @@ afterEach(() => {
   window.sessionStorage.clear();
 });
 
-describe('HomeView media composer options', () => {
+describe('HomeView web-design creation surface', () => {
   it('shows the Home composer session-mode switcher and still defaults to Design mode', async () => {
     stubFetch();
     const onSubmit = vi.fn();
@@ -78,6 +78,39 @@ describe('HomeView media composer options', () => {
       conversationMode: 'design',
     });
   });
+
+  it('hides media and motion outputs as standalone Home project starts', async () => {
+    stubFetch();
+    renderHome();
+
+    await screen.findByTestId('home-hero-input');
+
+    for (const id of ['image', 'video', 'audio', 'hyperframes']) {
+      expect(screen.queryByTestId(`home-hero-rail-${id}`)).toBeNull();
+    }
+
+    fireEvent.click(screen.getByTestId('home-hero-template-trigger'));
+    await waitFor(() => expect(screen.getByTestId('home-hero-template-card-prototype')).toBeTruthy());
+
+    for (const id of ['image', 'video', 'audio', 'hyperframes']) {
+      expect(screen.queryByTestId(`home-hero-template-card-${id}`)).toBeNull();
+    }
+  });
+
+  it('keeps the design-system picker available for web prototype starts', async () => {
+    stubFetch();
+    renderHome();
+
+    await clickHomeRailChip('prototype');
+    await openOption('designSystem');
+
+    const popover = screen.getByTestId('project-ds-picker-popover');
+    expect(screen.getByTestId('home-hero-input').contains(popover)).toBe(false);
+    expect(document.body.contains(popover)).toBe(true);
+  });
+});
+
+describe.skip('HomeView media composer options (legacy standalone media projects)', () => {
 
   it('renders the design-system popover outside the prompt editor (not clipped by it)', async () => {
     stubFetch();

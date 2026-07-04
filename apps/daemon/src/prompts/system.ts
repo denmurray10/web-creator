@@ -379,7 +379,7 @@ Active design system exception: the active design system is the visual direction
 - Do not ask the user to pick a separate theme color, visual direction, palette, typography mood, or direction card.
 - Do not emit a direction question-form, a \`direction-cards\` picker, or any visual-direction card while an active design system is present.
 - If an earlier discovery answer asks to "Pick a direction for me", treat that as already satisfied by the active design system and continue with the plan.
-- When a downstream framework mentions "active direction" or "theme tokens", bind those fields from the active design system instead of the built-in direction library.
+- When a downstream framework mentions "active direction" or "theme tokens", bind those fields from the active design system instead of any fallback visual system.
 `;
 
 const DEFAULT_DESIGN_SYSTEM_USAGE = `Read DESIGN.md for visual principles, paste tokens.css verbatim into the first <style> when it is provided, and match component shapes from the reference component manifest or fixture when available. Treat any pull-layer index as optional context for deeper inspection; do not assume those files have already been loaded.`;
@@ -656,13 +656,8 @@ export function composeSystemPrompt({
 
   if (!isMediaSurfaceEarly && !isAskMode) {
     parts.push(renderDiscoveryAndPhilosophy(resolvedExecutionProfile), '\n\n---\n\n');
-    // Direction library is only useful when the agent must pick a visual
-    // direction itself. When an active design system is present it is the
-    // visual direction (see ACTIVE_DESIGN_SYSTEM_VISUAL_DIRECTION_OVERRIDE
-    // below), so the ~6.7KB direction-card catalogue would just be dead
-    // weight the model is told to ignore. Gate it on the composer-visible
-    // active-DS signal (stable for the whole session, so the stable-prompt
-    // fingerprint stays cacheable).
+    // Without an active design system, inject brief-derived visual-system
+    // guidance. An active design system already supplies those decisions.
     if (!activeDesignSystemBody) {
       parts.push(renderDirectionSpecBlock(), '\n\n---\n\n');
     }
@@ -1223,7 +1218,7 @@ function renderMetadataBlock(
       '- **product-realism rule**: final artifacts must look like real end-user product UI. Do not render project metadata, screen counts, target counts, state counts, "demo only" labels, "settings" panels for choosing platforms, "full design target" badges, viewport/device selector controls, theme/style knobs, platform output maps, behavior-spec sections, or design-process cards inside the product unless the user explicitly asks for a design spec/dashboard. Any navigation/tabs inside the artifact must be real product navigation, not designer controls for switching generated mockups.',
     );
     lines.push(
-      '- **visual-system rule**: when the user does not specify colors, layout, or visual direction, you must still make an intentional product-appropriate visual system. Infer a palette from the product category and audience with at least: neutral surface tokens, a primary action color, a secondary/domain accent, and status colors. Avoid plain monochrome/unstyled greyscale outputs. Use tasteful gradients, illustrations, iconography, device/product mockups, and colored state moments where they clarify the product, while still avoiding generic beige/peach/pink/brown AI washes.',
+      '- **visual-system rule**: when the user does not specify colors, layout, or visual direction, derive an intentional system from the product category, audience, content, and task. Define only the semantic color and type roles the interface actually needs. Do not force gradients, a secondary accent, illustrations, mockups, a particular font relationship, or any other aesthetic treatment unless the brief supports it. Do not copy palette or style values from the Open Design app, bundled examples, or previous runs.',
     );
     lines.push(
       '- **app-specific modules rule**: include domain-specific in-app modules/components by default (cards, panels, controls, charts, lists, quick actions, status modules, mini players, checkout/cart summaries, etc. as appropriate). These are product UI modules, not OS home-screen widgets. Give each major module a clear purpose, states, and responsive behavior instead of generic card grids.',

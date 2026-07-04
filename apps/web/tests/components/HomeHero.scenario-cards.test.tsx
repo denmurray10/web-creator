@@ -3,9 +3,8 @@
 // Scenario-card rail coverage.
 //   - The default create rail renders illustrated scenario cards carrying a
 //     title AND a one-line description.
-//   - The rail leads with the slide deck ("Slides") per the curated create
-//     order.
-//   - The finer-grained scenarios (wireframe / mobile / document) exist and
+//   - The rail leads with Prototype per the curated web-design create order.
+//   - The finer-grained scenarios (wireframe / mobile) exist and
 //     route to a working scenario plugin.
 
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -77,32 +76,34 @@ describe('HomeHero scenario cards', () => {
     expect(prototype.textContent).toContain('Prototype');
     expect(prototype.textContent).toContain('Interactive app mockups');
 
-    const deck = screen.getByTestId('home-hero-rail-deck');
-    expect(deck.textContent).toContain('Presentations & pitch decks');
+    const wireframe = screen.getByTestId('home-hero-rail-wireframe');
+    expect(wireframe.textContent).toContain('Wireframe');
+    expect(wireframe.textContent).toContain('Lo-fi');
+
+    const mobile = screen.getByTestId('home-hero-rail-mobile');
+    expect(mobile.textContent).toContain('Mobile app');
+    expect(screen.queryByTestId('home-hero-rail-deck')).toBeNull();
   });
 
-  it('leads the create rail with the slide deck', () => {
-    expect(orderedCreateChips()[0]?.id).toBe('deck');
+  it('leads the create rail with prototype', () => {
+    expect(orderedCreateChips()[0]?.id).toBe('prototype');
   });
 
   it('adds the finer-grained scenarios as create cards routed to a scenario plugin', () => {
     renderHero();
-    for (const id of ['wireframe', 'mobile', 'document']) {
+    for (const id of ['wireframe', 'mobile']) {
       const card = screen.getByTestId(`home-hero-rail-${id}`);
       const tabs = screen.getByTestId('home-hero-type-tabs');
       expect(tabs.contains(card)).toBe(true);
       expect(findChip(id)?.action.kind).toBe('apply-scenario');
     }
-    // Wireframe reuses the web-prototype seed at lo-fi fidelity.
+    // Wireframe shares the gated website workflow at lo-fi fidelity.
     expect(findChip('wireframe')?.action).toMatchObject({
-      pluginId: 'example-web-prototype',
+      pluginId: 'od-website-designer',
       projectKind: 'prototype',
       projectMetadata: { kind: 'prototype', fidelity: 'wireframe' },
     });
-    expect(findChip('document')?.action).toMatchObject({
-      pluginId: 'od-new-generation',
-      projectKind: 'other',
-    });
+    expect(findChip('document')).toBeUndefined();
   });
 
   it('keeps empty carousel scenario submit disabled while plugins are loading', async () => {

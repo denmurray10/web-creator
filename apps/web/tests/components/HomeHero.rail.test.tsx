@@ -138,17 +138,17 @@ describe('HomeHero intent rail', () => {
 
   it('forwards the matching chip descriptor when clicked', () => {
     const { onPickChip } = renderHero();
-    fireEvent.click(screen.getByTestId('home-hero-rail-image'));
+    fireEvent.click(screen.getByTestId('home-hero-rail-prototype'));
     expect(onPickChip).toHaveBeenCalledTimes(1);
-    expect(onPickChip).toHaveBeenCalledWith(findChip('image'));
+    expect(onPickChip).toHaveBeenCalledWith(findChip('prototype'));
   });
 
   it('moves the active creation chip into the composer and hides the tab row', () => {
-    renderHero({ activeChipId: 'video' });
+    renderHero({ activeChipId: 'mobile' });
     expect(screen.queryByTestId('home-hero-type-tabs')).toBeNull();
-    expect(screen.queryByTestId('home-hero-rail-video')).toBeNull();
+    expect(screen.queryByTestId('home-hero-rail-mobile')).toBeNull();
     const node = screen.getByTestId('home-hero-template-trigger');
-    expect(node.textContent).toContain('Video');
+    expect(node.textContent).toContain('Mobile app');
   });
 
   it('does not reserve an empty active-context row for a hidden chip-bound plugin', () => {
@@ -197,18 +197,18 @@ describe('HomeHero intent rail', () => {
     const { rerender } = render(<HomeHero {...baseProps} activeChipId={null} />);
 
     // Hover the Slide deck card → the footer pill previews it.
-    fireEvent.mouseEnter(screen.getByTestId('home-hero-rail-deck'));
-    expect(screen.getByTestId('home-hero-template-trigger').textContent).toContain('Slide deck');
+    fireEvent.mouseEnter(screen.getByTestId('home-hero-rail-wireframe'));
+    expect(screen.getByTestId('home-hero-template-trigger').textContent).toContain('Wireframe');
 
     // Pick commits the chip; the rail unmounts without firing mouseleave.
-    rerender(<HomeHero {...baseProps} activeChipId="deck" />);
-    expect(screen.getByTestId('home-hero-template-trigger').textContent).toContain('Slide deck');
+    rerender(<HomeHero {...baseProps} activeChipId="wireframe" />);
+    expect(screen.getByTestId('home-hero-template-trigger').textContent).toContain('Wireframe');
 
     // Clear nulls the active chip — the pill must fall back to None.
     rerender(<HomeHero {...baseProps} activeChipId={null} />);
     const trigger = screen.getByTestId('home-hero-template-trigger');
     expect(trigger.textContent).toContain('None');
-    expect(trigger.textContent).not.toContain('Slide deck');
+    expect(trigger.textContent).not.toContain('Wireframe');
   });
 
   it('clears the template pill to None when Clear is pressed on a stale hover-preview', () => {
@@ -221,8 +221,8 @@ describe('HomeHero intent rail', () => {
     // (Reported: pill stayed on the picked template after Clear.)
     const { onClearActiveChip } = renderHero({ activeChipId: null });
 
-    fireEvent.mouseEnter(screen.getByTestId('home-hero-rail-deck'));
-    expect(screen.getByTestId('home-hero-template-trigger').textContent).toContain('Slide deck');
+    fireEvent.mouseEnter(screen.getByTestId('home-hero-rail-wireframe'));
+    expect(screen.getByTestId('home-hero-template-trigger').textContent).toContain('Wireframe');
 
     fireEvent.click(screen.getByTestId('home-hero-template-trigger'));
     fireEvent.click(screen.getByTestId('home-hero-template-clear'));
@@ -230,14 +230,14 @@ describe('HomeHero intent rail', () => {
     expect(onClearActiveChip).toHaveBeenCalledTimes(1);
     const trigger = screen.getByTestId('home-hero-template-trigger');
     expect(trigger.textContent).toContain('None');
-    expect(trigger.textContent).not.toContain('Slide deck');
+    expect(trigger.textContent).not.toContain('Wireframe');
   });
 
   it('uses the active creation chip as the only clear control for a chip-bound plugin', () => {
-    const activePlugin = makePlugin('example-image-a', 'image', 'Product image');
+    const activePlugin = makePlugin('example-prototype-a', 'prototype', 'Web prototype');
     renderHero({
-      activeChipId: 'image',
-      activePluginTitle: 'Product image',
+      activeChipId: 'prototype',
+      activePluginTitle: 'Web prototype',
       activePluginRecord: activePlugin,
       showActivePluginChip: true,
     });
@@ -266,7 +266,7 @@ describe('HomeHero intent rail', () => {
 
   it('shows prompt examples below the composer for the selected tab', () => {
     const onPromptChange = vi.fn();
-    renderHero({ activeChipId: 'deck', onPromptChange });
+    renderHero({ activeChipId: 'prototype', onPromptChange });
 
     expect(screen.getByTestId('home-hero-prompt-examples')).toBeTruthy();
     const examples = screen.getAllByTestId('home-hero-prompt-example');
@@ -274,7 +274,7 @@ describe('HomeHero intent rail', () => {
 
     fireEvent.click(examples[0]!);
     expect(onPromptChange).toHaveBeenCalledWith(
-      'Research the market opportunity for a product launch, including competitors, target users, pricing hypotheses, and launch narrative',
+      'Design a high-converting website for an AI CRM with a clear hero, feature story, proof points, and trial CTA',
     );
     // The top "selected example" pill was removed from the composer; picking an
     // example still seeds the prompt but no longer surfaces a dismissible chip.
@@ -282,24 +282,24 @@ describe('HomeHero intent rail', () => {
   });
 
   it('shows matching plugin presets in the example prompt area for the selected tab', () => {
-    const deckPlugin = makePlugin('example-deck-a', 'deck', 'Investor deck');
+    const prototypePlugin = makePlugin('example-prototype-a', 'prototype', 'Website starter');
     const imagePlugin = makePlugin('example-image-a', 'image', 'Product image');
     const { onPickExamplePlugin } = renderHero({
-      activeChipId: 'deck',
-      pluginOptions: [deckPlugin, imagePlugin],
+      activeChipId: 'prototype',
+      pluginOptions: [prototypePlugin, imagePlugin],
     });
 
     const presets = screen.getAllByTestId('home-hero-plugin-preset');
     expect(presets).toHaveLength(1);
     // The preset card is now a thumbnail + name only; the prompt blurb was
     // dropped from the card face but is still passed through on click below.
-    expect(presets[0]?.textContent).toContain('Investor deck');
+    expect(presets[0]?.textContent).toContain('Website starter');
 
     fireEvent.click(presets[0]!);
     expect(onPickExamplePlugin).toHaveBeenCalledWith(
-      deckPlugin,
-      'deck',
-      'Create with a focused brief using Investor deck',
+      prototypePlugin,
+      'prototype',
+      'Create with a focused brief using Website starter',
     );
   });
 
@@ -481,43 +481,41 @@ describe('HomeHero intent rail', () => {
     expect(findChip('create-brand-kit')?.icon).toBe('swatchbook');
   });
 
-  it('media chips route to od-media-generation with the matching project kind', () => {
-    expect(findChip('image')?.action).toMatchObject({
-      kind: 'apply-scenario',
-      pluginId: 'od-media-generation',
-      projectKind: 'image',
-    });
-    expect(findChip('video')?.action).toMatchObject({ pluginId: 'od-media-generation', projectKind: 'video' });
-    expect(findChip('audio')?.action).toMatchObject({ pluginId: 'od-media-generation', projectKind: 'audio' });
+  it('does not expose non-web artifacts as standalone project chips', () => {
+    renderHero();
+
+    for (const id of ['deck', 'document', 'hyperframes', 'live-artifact', 'image', 'video', 'audio']) {
+      expect(findChip(id)).toBeUndefined();
+      expect(screen.queryByTestId(`home-hero-rail-${id}`)).toBeNull();
+    }
   });
 
-  it('prototype and slide-deck chips route to their specialised bundled scenario plugin', () => {
-    // Prototype now binds to web-prototype's seed template instead of
-    // the generic od-new-generation router. Same for Slide deck →
-    // simple-deck. See packages/contracts/src/plugins/scenario-defaults.ts
-    // for the rationale (battle-tested seed + layouts + checklist).
-    expect(findChip('prototype')?.action).toMatchObject({ pluginId: 'example-web-prototype', projectKind: 'prototype' });
-    expect(findChip('deck')?.action).toMatchObject({ pluginId: 'example-simple-deck', projectKind: 'deck' });
-  });
+  it('keeps the visible create rail focused on web design project starts', () => {
+    const createChips = HOME_HERO_CHIPS.filter((chip) => chip.group === 'create');
 
-  it('specialised category chips route to their bundled scenario plugin', () => {
-    // HyperFrames is the motion-graphics specialisation of Video,
-    // surfaced as a separate chip so users can target it directly
-    // instead of routing through the generic Video chip.
-    expect(findChip('hyperframes')?.action).toMatchObject({
+    expect(createChips.map((chip) => chip.id)).toEqual([
+      'create-brand-kit',
+      'prototype',
+      'wireframe',
+      'mobile',
+    ]);
+    expect(findChip('prototype')?.action).toMatchObject({
       kind: 'apply-scenario',
-      pluginId: 'example-hyperframes',
-      projectKind: 'video',
-    });
-    expect(findChip('live-artifact')?.action).toMatchObject({
-      kind: 'apply-scenario',
-      pluginId: 'example-live-artifact',
+      pluginId: 'od-website-designer',
       projectKind: 'prototype',
-      projectMetadata: {
-        kind: 'prototype',
-        intent: 'live-artifact',
-        fidelity: 'high-fidelity',
-      },
+      inputs: { siteGoal: 'the user brief' },
+    });
+    expect(findChip('wireframe')?.action).toMatchObject({
+      kind: 'apply-scenario',
+      pluginId: 'od-website-designer',
+      projectKind: 'prototype',
+      inputs: { siteGoal: 'the user brief' },
+    });
+    expect(findChip('mobile')?.action).toMatchObject({
+      kind: 'apply-scenario',
+      pluginId: 'od-website-designer',
+      projectKind: 'prototype',
+      inputs: { siteGoal: 'the user brief' },
     });
   });
 });

@@ -105,6 +105,7 @@ import { shouldConsumeSlideNav } from '../runtime/slide-nav';
 import { findHtmlEntriesReferencing } from '../runtime/jsx-module-refs';
 import { buildLazySrcdocTransport, buildSrcdoc, canActivateSrcDocTransport } from '../runtime/srcdoc';
 import {
+  hasTweaksTemplate,
   hasUrlModeBridge,
   htmlNeedsFocusGuard,
   htmlNeedsSandboxShim,
@@ -112,6 +113,7 @@ import {
   shouldUrlLoadHtmlPreview,
   type UrlLoadDecision,
 } from './file-viewer-render-mode';
+import { TweaksPanel, type TweaksKnob } from './TweaksPanel';
 import { saveTemplate } from '../state/projects';
 import type {
   LiveArtifactEventItem,
@@ -1163,6 +1165,10 @@ interface Props {
   onSavePreviewComment?: (target: PreviewCommentTarget, note: string, attachAfterSave: boolean, images?: File[]) => Promise<PreviewComment | null>;
   onRemovePreviewComment?: (commentId: string) => Promise<void>;
   onSendBoardCommentAttachments?: (attachments: ChatCommentAttachment[], images?: File[]) => Promise<boolean | void> | boolean | void;
+  // Sends the Tweaks panel's "bake in" prompt through the project chat (same
+  // queue semantics as comment sends), asking the agent to persist the chosen
+  // knob values into the artifact source.
+  onSendTweaksBakeIn?: (prompt: string) => Promise<boolean | void> | boolean | void;
   onFileSaved?: () => Promise<void> | void;
   onBrandExtractionStopRequest?: () => void;
   // Open `openName` as a tab (focusing it) and close `closeName` in one
@@ -1196,6 +1202,7 @@ export function FileViewer({
   onSavePreviewComment,
   onRemovePreviewComment,
   onSendBoardCommentAttachments,
+  onSendTweaksBakeIn,
   onFileSaved,
   onBrandExtractionStopRequest,
   onOpenFileReplacing,
@@ -1241,6 +1248,7 @@ export function FileViewer({
         onSavePreviewComment={onSavePreviewComment}
         onRemovePreviewComment={onRemovePreviewComment}
         onSendBoardCommentAttachments={onSendBoardCommentAttachments}
+        onSendTweaksBakeIn={onSendTweaksBakeIn}
         onFileSaved={onFileSaved}
         onBrandExtractionStopRequest={onBrandExtractionStopRequest}
         commentPortalId={commentPortalId}
@@ -5259,6 +5267,7 @@ function HtmlViewer({
   onSavePreviewComment,
   onRemovePreviewComment,
   onSendBoardCommentAttachments,
+  onSendTweaksBakeIn,
   onFileSaved,
   onBrandExtractionStopRequest,
   commentPortalId,
@@ -5280,6 +5289,7 @@ function HtmlViewer({
   onSavePreviewComment?: (target: PreviewCommentTarget, note: string, attachAfterSave: boolean, images?: File[]) => Promise<PreviewComment | null>;
   onRemovePreviewComment?: (commentId: string) => Promise<void>;
   onSendBoardCommentAttachments?: (attachments: ChatCommentAttachment[], images?: File[]) => Promise<boolean | void> | boolean | void;
+  onSendTweaksBakeIn?: (prompt: string) => Promise<boolean | void> | boolean | void;
   onFileSaved?: () => Promise<void> | void;
   onBrandExtractionStopRequest?: () => void;
   commentPortalId?: string;
@@ -6221,7 +6231,24 @@ function HtmlViewer({
     () => source != null && htmlNeedsFocusGuard(source),
     [source],
   );
+  // Tweaks-template artifacts must stay on the srcDoc path: the bridge that
+  // scrapes the knob schema and emits `od:tweaks-available` is only injected
+  // there (URL-load iframes get the raw file).
+  const tweaksBridgeRequired = useMemo(
+    () => source != null && hasTweaksTemplate(source),
+    [source],
+  );
   const [urlSelectionBridgeReady, setUrlSelectionBridgeReady] = useState(false);
+  // Native tweaks panel state, fed by the srcDoc bridge's scraped schema.
+  // `tweaksOpen` with zero knobs falls back to toggling the artifact's own
+  // in-iframe panel (custom panels the scraper doesn't model).
+  const [tweaksOpen, setTweaksOpen] = useState(false);
+  const [tweaksAvailable, setTweaksAvailable] = useState(false);
+  const [tweaksKnobs, setTweaksKnobs] = useState<TweaksKnob[]>([]);
+  // Mirror of tweaksKnobs.length for the message listener (subscribed once
+  // with empty deps, so it cannot read the state directly without going
+  // stale).
+  const tweaksKnobCountRef = useRef(0);
   const urlLoadDecision: UrlLoadDecision = {
     mode,
     isDeck: effectiveDeck,
@@ -6233,6 +6260,7 @@ function HtmlViewer({
     drawMode: drawOverlayOpen,
     forceInline: forceInline || needsSandboxShim,
     needsFocusGuard,
+    tweaksBridge: tweaksBridgeRequired,
   };
   const useUrlLoadPreview = shouldUrlLoadHtmlPreview(urlLoadDecision) && !manualEditRequiresSrcDoc;
   const basePreviewSrcUrl = useMemo(
@@ -6272,6 +6300,12 @@ function HtmlViewer({
     setBoardMode(false);
     setInspectMode(false);
     setSrcDocMaterialized(false);
+    // Tweaks state is per-artifact: the next file's bridge re-announces
+    // availability + schema on mount, so start from a clean slate.
+    setTweaksOpen(false);
+    setTweaksAvailable(false);
+    setTweaksKnobs([]);
+    tweaksKnobCountRef.current = 0;
     // Closing boardMode alone is not enough: the comment dock renders off
     // `commentPanelOpen` and a panel save reuses `activeCommentTarget` /
     // `activePreviewCommentId`, both file-scoped. Left open across a file swap
@@ -6391,6 +6425,49 @@ function HtmlViewer({
       const data = ev.data as { type?: string } | null;
       if (data?.type !== 'od:url-selection-bridge-ready') return;
       setUrlSelectionBridgeReady(true);
+    }
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
+  // Tweaks bridge intake. Availability, schema, and panel-state echoes must
+  // come from the ACTIVE iframe only — the parked iframe re-posts on every
+  // srcdoc rebuild and would clobber the live panel's state (same invariant
+  // as the original od:tweaks-available handling; see AGENTS.md Chat UI
+  // conventions).
+  useEffect(() => {
+    function onMessage(ev: MessageEvent) {
+      if (ev.source !== iframeRef.current?.contentWindow) return;
+      const data = ev.data as {
+        type?: string;
+        available?: boolean;
+        visible?: boolean;
+        knobs?: TweaksKnob[];
+      } | null;
+      if (!data || typeof data.type !== 'string') return;
+      if (data.type === 'od:tweaks-available') {
+        setTweaksAvailable(!!data.available);
+        if (!data.available) {
+          setTweaksKnobs([]);
+          setTweaksOpen(false);
+        }
+      } else if (data.type === 'od:tweaks-schema') {
+        const knobs = Array.isArray(data.knobs)
+          ? data.knobs.filter((knob): knob is TweaksKnob => (
+              !!knob
+              && typeof knob.id === 'string'
+              && (knob.kind === 'swatch' || knob.kind === 'seg')
+              && Array.isArray(knob.options)
+              && knob.options.every((option) => option && typeof option.value === 'string')
+            ))
+          : [];
+        tweaksKnobCountRef.current = knobs.length;
+        setTweaksKnobs(knobs);
+      } else if (data.type === 'od:tweaks-panel-state') {
+        // Only meaningful in fallback mode (no scraped knobs → the artifact's
+        // own panel is the UI): keep the toolbar toggle in sync when the user
+        // closes that panel from inside the iframe.
+        if (tweaksKnobCountRef.current === 0) setTweaksOpen(!!data.visible);
+      }
     }
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
@@ -7702,6 +7779,49 @@ function HtmlViewer({
       { type: 'od:inspect-set', elementId, selector, prop, value },
       '*',
     );
+  }
+
+  function postTweaksSet(id: string, value: string) {
+    iframeRef.current?.contentWindow?.postMessage({ type: 'od:tweaks-set', id, value }, '*');
+  }
+
+  function postTweaksReset() {
+    iframeRef.current?.contentWindow?.postMessage({ type: 'od:tweaks-reset' }, '*');
+  }
+
+  function activateTweaksTool() {
+    fireArtifactToolbarClick('tweaks');
+    const next = !tweaksOpen;
+    setTweaksOpen(next);
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    if (tweaksKnobs.length > 0) {
+      // The native panel drives; the artifact's own panel stays hidden.
+      win.postMessage({ type: 'od:tweaks-panel-visible', visible: false }, '*');
+    } else {
+      // Fallback: no scraped knobs, so the toggle drives the artifact's own
+      // panel like the original bridge behavior — and re-request the schema
+      // in case the initial post raced the iframe swap.
+      win.postMessage({ type: 'od:tweaks-panel-visible', visible: next }, '*');
+      if (next) win.postMessage({ type: 'od:tweaks-schema-request' }, '*');
+    }
+  }
+
+  function sendTweaksBakeIn() {
+    if (!onSendTweaksBakeIn) return;
+    const values = tweaksKnobs
+      .filter((knob) => knob.value != null)
+      .map((knob) => {
+        const label = knob.label || knob.id;
+        const option = knob.options.find((candidate) => candidate.value === knob.value);
+        return option && option.label !== knob.value
+          ? `${label}: ${option.label} (${knob.value})`
+          : `${label}: ${knob.value}`;
+      })
+      .join('; ');
+    if (!values) return;
+    void onSendTweaksBakeIn(t('fileViewer.tweaksBakeInPrompt', { values }));
+    setTweaksOpen(false);
   }
 
   function postInspectReset(elementId?: string) {
@@ -9719,6 +9839,21 @@ function HtmlViewer({
               >
                 <RemixIcon name="mark-pen-line" size={15} />
               </button>
+              {tweaksAvailable && mode === 'preview' ? (
+                <button
+                  className={`viewer-action viewer-action-icon od-tooltip${tweaksOpen ? ' active' : ''}`}
+                  type="button"
+                  data-testid="tweaks-panel-toggle"
+                  data-tooltip={t('fileViewer.tweaks')}
+                  data-tooltip-placement="bottom"
+                  title={t('fileViewer.tweaks')}
+                  aria-label={t('fileViewer.tweaks')}
+                  aria-pressed={tweaksOpen}
+                  onClick={activateTweaksTool}
+                >
+                  <RemixIcon name="equalizer-line" size={15} />
+                </button>
+              ) : null}
               <span className="viewer-toolbar-tool-divider" aria-hidden />
               <button
                 className={`viewer-action viewer-action-icon od-tooltip${manualEditMode ? ' active' : ''}`}
@@ -10680,6 +10815,16 @@ function HtmlViewer({
                 saving={savingInspect}
                 savedAt={inspectSavedAt}
                 error={inspectError}
+              />
+            ) : null}
+            {tweaksOpen && tweaksKnobs.length > 0 ? (
+              <TweaksPanel
+                knobs={tweaksKnobs}
+                onSet={postTweaksSet}
+                onReset={postTweaksReset}
+                onBakeIn={sendTweaksBakeIn}
+                onClose={() => setTweaksOpen(false)}
+                bakeInDisabled={!onSendTweaksBakeIn || commentSendDisabled}
               />
             ) : null}
           </div>

@@ -94,6 +94,11 @@ export type ChatAnalyticsEntryFrom =
   // dashboard separate annotation-driven runs from plain composer sends.
   | 'comment'
   | 'mark'
+  // A turn started from the viewer's Tweaks panel "bake in" action — the
+  // knob values the user settled on are sent as an edit prompt so the agent
+  // persists them into the artifact source. Isolated like comment/mark so
+  // tweaks-driven runs are measurable.
+  | 'tweaks'
   // A turn whose composer was seeded by a guided Next-step action (the
   // next-step card prefills a skill/prompt; the run fires on the following
   // Send). Best-effort: the pending tag is consumed by the next send.

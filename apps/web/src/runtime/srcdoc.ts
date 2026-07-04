@@ -2569,12 +2569,27 @@ function injectDeckBridge(doc: string, initialSlideIndex = 0): string {
   return injectBeforeBodyEnd(injectBeforeHeadEnd(doc, styleFix), script);
 }
 
-// The tweaks bridge lets the host toolbar toggle the visibility of the artifact's
-// native tweaks panel. Bidirectional: host posts `od:tweaks-panel-visible` to
-// drive panel visibility; bridge posts `od:tweaks-panel-state` back whenever the
-// artifact's own `× close` button or `T` shortcut flips the `.tw-hidden` class,
-// so the toolbar toggle stays in sync. Also reports `od:tweaks-available` so the
-// host can disable the toggle on artifacts without a `.tw-panel`.
+// The tweaks bridge connects the host to the artifact's tweaks panel
+// (`design-templates/tweaks/assets/wrap.html` `.tw-panel`). Protocol:
+//
+//  - `od:tweaks-available` (bridge → host): whether a `.tw-panel` exists, so
+//    the host can disable its toolbar toggle.
+//  - `od:tweaks-schema` (bridge → host): structured knob schema scraped from
+//    the panel DOM — each `.tw-row`'s label plus its `.tw-swatches` /
+//    `.tw-seg` options and the currently pressed value. Re-posted (debounced)
+//    whenever any knob's `aria-pressed` flips, so a host-rendered panel stays
+//    in sync even when the user clicks inside the artifact's own panel.
+//    Scraping the DOM (instead of a manifest field) keeps every existing
+//    tweaks-template artifact compatible without regeneration.
+//  - `od:tweaks-set {id, value}` (host → bridge): programmatically clicks the
+//    matching knob button, so the artifact's own handlers apply + persist the
+//    change exactly as an in-panel click would.
+//  - `od:tweaks-reset` (host → bridge): clicks the panel's `#tw-reset`.
+//  - `od:tweaks-panel-visible {visible}` (host → bridge): legacy visibility
+//    toggle for the artifact's own panel — the fallback UI when the scraped
+//    schema is empty (custom panels the scraper doesn't understand).
+//  - `od:tweaks-panel-state {visible}` (bridge → host): echo of the panel's
+//    own `× close` / `T` shortcut so the fallback toggle stays in sync.
 function injectTweaksBridge(doc: string): string {
   // Hide-state styling mirrors the artifact's own `.tw-hidden` (transform +
   // opacity) so the CSS transition plays in both directions. `.tw-restore` is
@@ -2632,14 +2647,97 @@ function injectTweaksBridge(doc: string): string {
     } catch (e) {}
   }
 
+  // Derive a structured knob schema from the panel DOM. Rows follow the
+  // wrap-template shape: .tw-row > .lbl + (.tw-swatches | .tw-seg) with
+  // button[data-val] options where aria-pressed marks the active value.
+  function scrapeSchema(){
+    var panel = panelEl();
+    if (!panel) return [];
+    var knobs = [];
+    var rows = panel.querySelectorAll('.tw-row');
+    for (var i = 0; i < rows.length; i++) {
+      var row = rows[i];
+      var lblEl = row.querySelector('.lbl');
+      var host = row.querySelector('.tw-swatches, .tw-seg');
+      if (!host) continue;
+      var kind = host.classList.contains('tw-swatches') ? 'swatch' : 'seg';
+      var btns = host.querySelectorAll('button[data-val]');
+      if (!btns.length) continue;
+      var options = [];
+      var value = null;
+      for (var j = 0; j < btns.length; j++) {
+        var btn = btns[j];
+        var val = btn.getAttribute('data-val');
+        var optLabel = kind === 'swatch'
+          ? (btn.getAttribute('aria-label') || val)
+          : ((btn.textContent || '').trim() || val);
+        options.push({ value: val, label: optLabel });
+        if (btn.getAttribute('aria-pressed') === 'true') value = val;
+      }
+      knobs.push({
+        id: host.id || 'tw-knob-' + i,
+        label: lblEl ? (lblEl.textContent || '').trim() : '',
+        kind: kind,
+        options: options,
+        value: value,
+      });
+    }
+    return knobs;
+  }
+
+  function postSchema(){
+    try {
+      parent.postMessage({ type: 'od:tweaks-schema', knobs: scrapeSchema() }, '*');
+    } catch (e) {}
+  }
+
+  function knobHost(id){
+    var panel = panelEl();
+    if (!panel) return null;
+    var host = document.getElementById(id);
+    if (host && panel.contains(host)) return host;
+    // Synthetic ids from scrapeSchema (tw-knob-<rowIndex>) for id-less hosts.
+    var m = /^tw-knob-(\\d+)$/.exec(id);
+    if (!m) return null;
+    var row = panel.querySelectorAll('.tw-row')[Number(m[1])];
+    return row ? row.querySelector('.tw-swatches, .tw-seg') : null;
+  }
+
+  function setKnob(id, value){
+    var host = knobHost(id);
+    if (!host) return;
+    var btns = host.querySelectorAll('button[data-val]');
+    for (var i = 0; i < btns.length; i++) {
+      if (btns[i].getAttribute('data-val') === String(value)) {
+        btns[i].click();
+        return;
+      }
+    }
+  }
+
+  var schemaEchoT = null;
   function attachObserver(){
     var panel = panelEl();
     if (!panel || observer) return;
-    observer = new MutationObserver(function(){
-      if (suppressEcho) return;
-      postState();
+    observer = new MutationObserver(function(muts){
+      var classFlip = false;
+      var knobFlip = false;
+      for (var i = 0; i < muts.length; i++) {
+        if (muts[i].attributeName === 'class' && muts[i].target === panel) classFlip = true;
+        if (muts[i].attributeName === 'aria-pressed') knobFlip = true;
+      }
+      if (classFlip && !suppressEcho) postState();
+      if (knobFlip) {
+        // applyState repaints every group per change; debounce to one echo.
+        clearTimeout(schemaEchoT);
+        schemaEchoT = setTimeout(postSchema, 60);
+      }
     });
-    observer.observe(panel, { attributes: true, attributeFilter: ['class'] });
+    observer.observe(panel, {
+      attributes: true,
+      attributeFilter: ['class', 'aria-pressed'],
+      subtree: true,
+    });
   }
 
   function onReady(){
@@ -2663,6 +2761,10 @@ function injectTweaksBridge(doc: string): string {
     // a default-visible tw-panel artifact clearly shows its panel and the
     // user would have to click toggle-on then toggle-off to actually hide.
     postState();
+    // Schema goes out after the artifact's own bridge script has painted the
+    // initial aria-pressed state (it runs synchronously in body, before
+    // DOMContentLoaded fires for this listener).
+    postSchema();
   }
 
   if (document.readyState === 'loading') {
@@ -2672,8 +2774,18 @@ function injectTweaksBridge(doc: string): string {
   }
 
   window.addEventListener('message', function(ev){
-    if (!ev.data || ev.data.type !== 'od:tweaks-panel-visible') return;
-    setPanelVisible(!!ev.data.visible);
+    var data = ev.data;
+    if (!data || typeof data.type !== 'string') return;
+    if (data.type === 'od:tweaks-panel-visible') {
+      setPanelVisible(!!data.visible);
+    } else if (data.type === 'od:tweaks-set') {
+      if (typeof data.id === 'string') setKnob(data.id, data.value);
+    } else if (data.type === 'od:tweaks-reset') {
+      var reset = document.getElementById('tw-reset');
+      if (reset) reset.click();
+    } else if (data.type === 'od:tweaks-schema-request') {
+      postSchema();
+    }
   });
 })();</script>`;
   const withStyle = /<\/head>/i.test(doc)

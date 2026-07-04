@@ -5592,6 +5592,18 @@ export function ProjectView({
   );
   const commentQueueOnSend = currentConversationBusy && !currentConversationQueueDisabled;
 
+  // Tweaks panel "bake in": the chosen knob values become an edit prompt so
+  // the agent writes them into the artifact source as the new defaults. Same
+  // queue semantics as comment sends (queued while a run is streaming).
+  const handleSendTweaksBakeIn = useCallback(
+    async (prompt: string) => {
+      if (currentConversationQueueDisabled) return false;
+      if (!prompt.trim()) return false;
+      return handleSend(prompt, [], [], { queueOnly: true, entryFrom: 'tweaks' });
+    },
+    [currentConversationQueueDisabled, handleSend],
+  );
+
   const handleContinueRemainingTasks = useCallback(
     (_assistantMessage: ChatMessage, todos: TodoItem[]) => {
       if (currentConversationActionDisabled || todos.length === 0) return;
@@ -7782,6 +7794,7 @@ export function ProjectView({
           onSavePreviewComment={savePreviewComment}
           onRemovePreviewComment={removePreviewComment}
           onSendBoardCommentAttachments={handleSendBoardCommentAttachments}
+          onSendTweaksBakeIn={handleSendTweaksBakeIn}
           onBrandExtractionStopRequest={projectIsProgrammaticBrandExtraction ? handleStop : undefined}
           onRequestBrowserUsePrompt={handleBrowserUsePrompt}
           onPluginFolderAgentAction={handlePluginFolderAgentAction}

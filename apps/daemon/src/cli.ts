@@ -211,6 +211,12 @@ const TEMPLATES_STRING_FLAGS = new Set([
   'daemon-url', 'name', 'description',
 ]);
 const TEMPLATES_BOOLEAN_FLAGS = new Set(['help', 'h', 'json']);
+// `od eval` scores a generated HTML artifact against the deterministic
+// output-quality rubric, so prompt/model/skill changes can be A/B-compared
+// with a stable number. `--baseline` scores a second file and prints the
+// delta — the "did my change help?" workflow.
+const EVAL_STRING_FLAGS = new Set(['daemon-url', 'baseline']);
+const EVAL_BOOLEAN_FLAGS = new Set(['help', 'h', 'json']);
 // `od automation …` mirrors the Automations tab. Same surface, same
 // /api/routines store. The CLI form is the embeddability contract:
 // external agents (hermes-agent, openclaw, etc.) can drive Open Design
@@ -324,6 +330,7 @@ const SUBCOMMAND_MAP = {
   run: runRun,
   files: runFiles,
   templates: runTemplates,
+  eval: runEval,
   conversation: runConversation,
   chat: runChat,
   daemon: runDaemon,
@@ -6969,6 +6976,136 @@ Common options:
     }
     default:
       console.error(`unknown subcommand: od templates ${sub}`);
+      process.exit(2);
+  }
+}
+
+async function runEval(args) {
+  if (args.length === 0 || args[0] === 'help' || args.includes('--help') || args.includes('-h')) {
+    console.log(`Usage:
+  od eval score <file.html> [--baseline <file.html>]   Score a generated HTML
+                                                       artifact against the
+                                                       output-quality rubric.
+                                                       With --baseline, print the
+                                                       delta vs that file.
+  od eval briefs                                       List the canonical eval
+                                                       briefs to generate against.
+
+Common options:
+  --daemon-url <url>   Open Design daemon HTTP base.
+  --json               Emit raw JSON.
+
+Workflow: generate the same brief on two configs (stock vs fork, reasoning off
+vs max, model A vs B), then \`od eval score fork.html --baseline stock.html\`.`);
+    process.exit(args.length === 0 ? 2 : 0);
+  }
+  const sub = args[0];
+  const rest = args.slice(1);
+  let flags;
+  try {
+    flags = parseFlags(rest, { string: EVAL_STRING_FLAGS, boolean: EVAL_BOOLEAN_FLAGS });
+  } catch (err) {
+    console.error(err.message);
+    process.exit(2);
+  }
+  const base = await cliDaemonBaseUrl(flags);
+  const positional = (values) => {
+    const out = [];
+    for (let i = 0; i < values.length; i++) {
+      const value = values[i];
+      if (!value) continue;
+      if (value.startsWith('--')) {
+        const eq = value.indexOf('=');
+        const key = eq >= 0 ? value.slice(2, eq) : value.slice(2);
+        if (eq < 0 && EVAL_STRING_FLAGS.has(key)) i++;
+        continue;
+      }
+      if (value.startsWith('-')) continue;
+      out.push(value);
+    }
+    return out;
+  };
+
+  const scoreFile = async (file) => {
+    let html;
+    try {
+      html = readFileSync(file, 'utf8');
+    } catch (err) {
+      console.error(`cannot read ${file}: ${err.message}`);
+      process.exit(2);
+    }
+    let resp;
+    try {
+      resp = await fetch(`${base}/api/eval/score`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ html }),
+      });
+    } catch (err) {
+      surfaceFetchError(err, base);
+      process.exit(3);
+    }
+    if (!resp.ok) {
+      await structuredHttpFailure(resp);
+      return null;
+    }
+    const data = await resp.json();
+    return data?.scorecard ?? null;
+  };
+
+  const bar = (n) => '#'.repeat(Math.round(n / 5)).padEnd(20, '.');
+
+  switch (sub) {
+    case 'briefs': {
+      let resp;
+      try {
+        resp = await fetch(`${base}/api/eval/briefs`);
+      } catch (err) {
+        surfaceFetchError(err, base);
+        process.exit(3);
+      }
+      if (!resp.ok) return structuredHttpFailure(resp);
+      const data = await resp.json();
+      if (flags.json) return process.stdout.write(JSON.stringify(data, null, 2) + '\n');
+      const briefs = Array.isArray(data?.briefs) ? data.briefs : [];
+      for (const b of briefs) console.log(`${b.id}\t${b.title}`);
+      return;
+    }
+    case 'score': {
+      const file = positional(rest)[0] ?? '';
+      if (!file) {
+        console.error('Usage: od eval score <file.html> [--baseline <file.html>]');
+        process.exit(2);
+      }
+      const candidate = await scoreFile(file);
+      if (!candidate) return;
+      const baselineFile = typeof flags.baseline === 'string' ? flags.baseline : '';
+      const baseline = baselineFile ? await scoreFile(baselineFile) : null;
+      if (baselineFile && !baseline) return;
+      if (flags.json) {
+        const payload = baseline ? { candidate, baseline } : { scorecard: candidate };
+        return process.stdout.write(JSON.stringify(payload, null, 2) + '\n');
+      }
+      console.log(`\ncomposite  ${String(candidate.composite).padStart(3)}  ${bar(candidate.composite)}`);
+      for (const d of candidate.dimensions) {
+        console.log(`  ${String(d.dimension).padEnd(14)} ${String(d.score).padStart(3)}  ${bar(d.score)}`);
+      }
+      const serious = candidate.dimensions
+        .flatMap((d) => d.findings)
+        .filter((f) => f.severity !== 'polish');
+      if (serious.length) {
+        console.log('\ntop findings:');
+        for (const f of serious.slice(0, 8)) console.log(`  [${f.severity}] ${f.message}`);
+      }
+      if (baseline) {
+        const delta = candidate.composite - baseline.composite;
+        const sign = delta > 0 ? '+' : '';
+        console.log(`\nvs baseline (${baselineFile}): ${baseline.composite} -> ${candidate.composite}  (${sign}${delta})`);
+      }
+      return;
+    }
+    default:
+      console.error(`unknown subcommand: od eval ${sub}`);
       process.exit(2);
   }
 }

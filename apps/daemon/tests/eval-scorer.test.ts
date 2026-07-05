@@ -68,7 +68,7 @@ describe('eval scorer', () => {
   it('weights sum to 1 and every dimension is present', () => {
     const card = scoreArtifact(CLEAN);
     expect(card.dimensions.map((d) => d.dimension).sort()).toEqual(
-      ['accessibility', 'anti-slop', 'consistency', 'content', 'semantics'],
+      ['accessibility', 'anti-slop', 'composition', 'consistency', 'content', 'semantics'],
     );
     const totalWeight = card.dimensions.reduce((s, d) => s + d.weight, 0);
     expect(totalWeight).toBeCloseTo(1, 5);
@@ -83,6 +83,71 @@ describe('eval scorer', () => {
     const cmp = compareScorecards(scoreArtifact(SLOPPY), scoreArtifact(CLEAN));
     expect(cmp.delta).toBe(cmp.candidateComposite - cmp.baselineComposite);
     expect(cmp.delta).toBeGreaterThan(0);
-    expect(cmp.dimensionDeltas).toHaveLength(5);
+    expect(cmp.dimensionDeltas).toHaveLength(6);
+  });
+});
+
+// Composition needs page-sized fixtures (the section-structure checks gate on a
+// word count so small components aren't dinged for lacking sections). Both pages
+// carry the same clean prose; they differ only in section rhythm.
+const FILLER =
+  'Our team ships answers the whole company can find in seconds without pinging a colleague. ' +
+  'Search understands intent, permissions follow your org chart, and every doc stays current as work moves. ' +
+  'Operations leads use it to close the loop between question and answer across every shift and site.';
+
+// Four sections, each a different layout — varied rhythm.
+const VARIED = `<!doctype html><html lang="en"><head>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    .hero{display:grid;grid-template-columns:1.4fr 1fr}
+    .features{display:grid;grid-template-columns:repeat(3,1fr)}
+    .showcase{display:grid;grid-template-columns:2fr 3fr}
+    .cta{display:grid;grid-template-columns:1fr}
+  </style></head><body><main>
+  <section class="hero"><h1>Find answers fast</h1><p>${FILLER}</p></section>
+  <section class="features"><h2>Features</h2><p>${FILLER}</p></section>
+  <section class="showcase"><h2>In practice</h2><p>${FILLER}</p></section>
+  <section class="cta"><h2>Start free</h2><p>${FILLER}</p></section>
+</main></body></html>`;
+
+// Four sections, all the same 3-column grid — no page rhythm.
+const MONOTONOUS = `<!doctype html><html lang="en"><head>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    .features{display:grid;grid-template-columns:repeat(3,1fr)}
+    .team{display:grid;grid-template-columns:repeat(3,1fr)}
+    .pricing{display:grid;grid-template-columns:repeat(3,1fr)}
+    .logos{display:grid;grid-template-columns:repeat(3,1fr)}
+  </style></head><body><main>
+  <section class="features"><h2>Features</h2><p>${FILLER}</p></section>
+  <section class="team"><h2>Team</h2><p>${FILLER}</p></section>
+  <section class="pricing"><h2>Pricing</h2><p>${FILLER}</p></section>
+  <section class="logos"><h2>Customers</h2><p>${FILLER}</p></section>
+</main></body></html>`;
+
+describe('eval scorer — composition', () => {
+  const compositionOf = (html: string) =>
+    scoreArtifact(html).dimensions.find((d) => d.dimension === 'composition')!;
+
+  it('scores a varied page higher than one that repeats the same section shape', () => {
+    expect(compositionOf(VARIED).score).toBeGreaterThan(compositionOf(MONOTONOUS).score);
+  });
+
+  it('flags the repeated section shape as a page-rhythm failure', () => {
+    const messages = compositionOf(MONOTONOUS).findings.map((f) => f.message.toLowerCase());
+    expect(messages.some((m) => m.includes('repeat') || m.includes('rhythm'))).toBe(true);
+  });
+
+  it('penalises a full page with no distinct sections', () => {
+    const blob = `<!doctype html><html lang="en"><body><main><h1>All one blob</h1>
+      <p>${FILLER}</p><p>${FILLER}</p><p>${FILLER}</p></main></body></html>`;
+    const comp = compositionOf(blob);
+    expect(comp.score).toBeLessThan(100);
+    expect(comp.findings.some((f) => f.message.toLowerCase().includes('thin structure'))).toBe(true);
+  });
+
+  it('does not penalise small components for lacking page structure', () => {
+    const button = `<button class="btn">Save changes</button>`;
+    expect(compositionOf(button).score).toBe(100);
   });
 });

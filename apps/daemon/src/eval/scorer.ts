@@ -18,14 +18,15 @@ import type {
 // is the browser+vision "deep mode" future layer. Bump SCORER_VERSION on any
 // scoring change so historical scorecards stay comparable to their peers.
 
-export const SCORER_VERSION = '1';
+export const SCORER_VERSION = '2';
 
 const WEIGHTS: Record<EvalDimension, number> = {
-  content: 0.25,
-  consistency: 0.2,
-  'anti-slop': 0.2,
-  accessibility: 0.25,
-  semantics: 0.1,
+  content: 0.22,
+  consistency: 0.18,
+  'anti-slop': 0.18,
+  accessibility: 0.22,
+  semantics: 0.08,
+  composition: 0.12,
 };
 
 const clamp = (n: number): number => Math.max(0, Math.min(100, Math.round(n)));
@@ -247,6 +248,75 @@ function scoreSemantics(html: string): EvalDimensionScore {
   return { dimension: 'semantics', score: clamp(score), weight: WEIGHTS.semantics, findings };
 }
 
+// ---- Structural composition ------------------------------------------------
+
+// Measures section-level structure and rhythm — the "assembled vs designed"
+// axis the other dimensions are blind to (they score CSS/markup tells, not
+// how the page is composed). Deterministic proxies for the page-rhythm rule
+// in craft/section-patterns.md: a real page groups content into distinct
+// sections and does NOT repeat the same section shape down the page. Page-
+// structure checks are gated on a word count so scoring a small component
+// isn't penalised for lacking sections.
+function scoreComposition(html: string): EvalDimensionScore {
+  const css = allCss(html);
+  const findings: EvalFinding[] = [];
+  let score = 100;
+
+  const words = visibleText(html).trim().split(/\s+/).filter(Boolean).length;
+  const isPage = words > 120;
+
+  // Distinct structural regions the eye can group.
+  const sections = countMatches(html, /<(section|article)\b/gi);
+
+  // 1. Thin structure — a full page split into <3 regions is one undivided
+  //    blob, not a composed page.
+  if (isPage && sections < 3) {
+    score -= sections <= 1 ? 22 : 12;
+    findings.push({
+      dimension: 'composition',
+      severity: 'critical',
+      message: `Thin structure: only ${sections} section region(s) for a full page`,
+    });
+  }
+
+  // 2. Monotonous rhythm — the same section shape repeated is the strongest
+  //    "assembled, not designed" tell. Copy-pasted / per-section grid selectors
+  //    with an identical template betray it even when the markup looks varied.
+  const templates = [...css.matchAll(/grid-template-columns\s*:\s*([^;}"']+)/gi)]
+    .map((m) => (m[1] ?? '').toLowerCase().replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+  const templateCounts = new Map<string, number>();
+  for (const t of templates) templateCounts.set(t, (templateCounts.get(t) ?? 0) + 1);
+  const mostRepeated = templateCounts.size ? Math.max(...templateCounts.values()) : 0;
+  if (mostRepeated >= 3) {
+    score -= Math.min(24, (mostRepeated - 2) * 8);
+    findings.push({
+      dimension: 'composition',
+      severity: 'polish',
+      message: `Section shape repeats ${mostRepeated}× (same grid template) — no page rhythm`,
+    });
+  }
+
+  // 3. Flat centered stack — every region centers its text and there is no grid
+  //    anywhere. The symmetric "AI stack"; section-patterns.md: never centre
+  //    everything.
+  const centered = countMatches(css, /text-align\s*:\s*center/gi);
+  const hasGrid = /display\s*:\s*grid|grid-template/i.test(css);
+  if (isPage && sections >= 3 && centered >= sections && !hasGrid) {
+    score -= 12;
+    findings.push({
+      dimension: 'composition',
+      severity: 'polish',
+      message: 'Every region stacked and centered with no grid layout (no asymmetry)',
+    });
+  }
+
+  // 4. Reward varied rhythm — several sections built from >1 distinct layout.
+  if (isPage && sections >= 4 && templateCounts.size >= 2) score += 8;
+
+  return { dimension: 'composition', score: clamp(score), weight: WEIGHTS.composition, findings };
+}
+
 // ---- Composite -------------------------------------------------------------
 
 export function scoreArtifact(html: string): EvalScorecard {
@@ -257,6 +327,7 @@ export function scoreArtifact(html: string): EvalScorecard {
     scoreAntiSlop(source),
     scoreAccessibility(source),
     scoreSemantics(source),
+    scoreComposition(source),
   ];
   const composite = clamp(
     dimensions.reduce((sum, d) => sum + d.score * d.weight, 0),

@@ -9,7 +9,8 @@ export type EvalDimension =
   | 'consistency'
   | 'anti-slop'
   | 'accessibility'
-  | 'semantics';
+  | 'semantics'
+  | 'composition';
 
 export type EvalSeverity = 'blocker' | 'critical' | 'polish';
 

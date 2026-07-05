@@ -18,15 +18,16 @@ change actually improve output?" — the question you otherwise can only guess a
 
 ## The rubric
 
-Five weighted dimensions, composite 0–100 (`scorer.ts`, `SCORER_VERSION`):
+Six weighted dimensions, composite 0–100 (`scorer.ts`, `SCORER_VERSION`):
 
 | Dimension | Weight | Catches |
 |-----------|:------:|---------|
-| content       | 0.25 | lorem, "Feature One", `$X`, placeholder data, adjective-slop |
-| accessibility | 0.25 | missing alt/labels/landmarks, h1 count, focus removed, clickable divs |
-| consistency   | 0.20 | font-size / color / spacing sprawl (token drift); rewards custom properties |
-| anti-slop     | 0.20 | purple/blue glow gradients, cards-in-cards, emoji-as-icons |
-| semantics     | 0.10 | doctype, lang, viewport, div-soup ratio |
+| content       | 0.22 | lorem, "Feature One", `$X`, placeholder data, adjective-slop |
+| accessibility | 0.22 | missing alt/labels/landmarks, h1 count, focus removed, clickable divs |
+| consistency   | 0.18 | font-size / color / spacing sprawl (token drift); rewards custom properties |
+| anti-slop     | 0.18 | purple/blue glow gradients, cards-in-cards, emoji-as-icons |
+| composition   | 0.12 | thin structure, repeated section shape (no page rhythm), flat centered stack; rewards varied layout — the "assembled vs designed" axis (`craft/section-patterns.md`) |
+| semantics     | 0.08 | doctype, lang, viewport, div-soup ratio |
 
 ## Workflow
 

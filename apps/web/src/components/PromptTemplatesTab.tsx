@@ -165,6 +165,9 @@ function PromptTemplateCard({
   onPreview: () => void;
 }) {
   const t = useT();
+  // Shimmer the thumb slot only while a remote preview is actually in
+  // flight; cards without a preview URL show the static fallback icon.
+  const [thumbLoaded, setThumbLoaded] = useState(false);
   const provider = providerLabel(tpl.source);
   const isHyperFrames = tpl.source.repo === 'heygen-com/hyperframes';
   const sourceLabel = tpl.source.author
@@ -177,9 +180,18 @@ function PromptTemplateCard({
       onClick={onPreview}
       title={t('promptTemplates.openPreviewTitle')}
     >
-      <span className="prompt-template-thumb">
+      <span
+        className={`prompt-template-thumb${tpl.previewImageUrl && !thumbLoaded ? ' is-loading' : ''}`}
+      >
         {tpl.previewImageUrl ? (
-          <img src={tpl.previewImageUrl} alt="" loading="lazy" draggable={false} />
+          <img
+            src={tpl.previewImageUrl}
+            alt=""
+            loading="lazy"
+            draggable={false}
+            onLoad={() => setThumbLoaded(true)}
+            onError={() => setThumbLoaded(true)}
+          />
         ) : tpl.surface === 'video' ? (
           <span className="prompt-template-thumb-fallback" aria-hidden>
             <Icon name="play" size={28} />

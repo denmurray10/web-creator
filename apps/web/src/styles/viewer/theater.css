@@ -815,11 +815,20 @@
   overflow: hidden;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s var(--ease-out), transform 0.15s var(--ease-out);
+  transition: border-color var(--dur-quick) var(--ease-out), transform 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
 }
 .prompt-template-card:hover {
   border-color: var(--border-strong);
-  transform: translateY(-1px);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lift);
+}
+.prompt-template-card:active {
+  transform: translateY(0) scale(0.99);
+  transition-duration: 80ms;
+}
+.prompt-template-card:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: 2px;
 }
 .prompt-template-thumb {
   position: relative;
@@ -830,6 +839,21 @@
   justify-content: center;
   background: var(--bg-subtle);
   overflow: hidden;
+}
+/* Remote thumbnails (CMS / Cloudflare Stream) can take a beat: shimmer the
+   placeholder while the lazy <img> loads, then stop (is-loading drops) so
+   100+ cards don't keep repainting behind their settled images. */
+.prompt-template-thumb.is-loading {
+  background: linear-gradient(100deg, var(--bg-subtle) 40%, var(--bg-muted) 50%, var(--bg-subtle) 60%);
+  background-size: 200% 100%;
+  animation: prompt-template-thumb-shimmer 1.4s linear infinite;
+}
+@keyframes prompt-template-thumb-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .prompt-template-thumb.is-loading { animation: none; }
 }
 .prompt-template-thumb img {
   width: 100%;

@@ -71,6 +71,47 @@ describe('API proxy routes', () => {
     );
   });
 
+  it('forwards reasoning fields to the Anthropic upstream only when supplied', async () => {
+    // The BYOK proxy is shared across every Anthropic-compatible provider.
+    // z.ai GLM accepts thinking / reasoning_effort / temperature; real
+    // Anthropic and others 400 on unknown fields. So the daemon must map and
+    // forward these ONLY when the client sends them, and omit them otherwise.
+    const bodies: string[] = [];
+    const fetchMock = vi.fn((input: FetchInput, init?: FetchInit) => {
+      const url = String(input);
+      if (url.startsWith(baseUrl)) return realFetch(input, init);
+      bodies.push(typeof init?.body === 'string' ? init.body : '');
+      return Promise.resolve(sseResponse('event: message_stop\ndata: {}\n\n'));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const send = (extra: Record<string, unknown>) =>
+      realFetch(`${baseUrl}/api/proxy/anthropic/stream`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          baseUrl: 'https://api.example.com/anthropic',
+          apiKey: 'sk-glm',
+          model: 'glm-5.2',
+          messages: [{ role: 'user', content: 'hi' }],
+          ...extra,
+        }),
+      }).then((r) => r.text());
+
+    await send({ thinking: true, reasoningEffort: 'max', temperature: 1 });
+    await send({});
+
+    const withReasoning = JSON.parse(bodies[0]!);
+    expect(withReasoning.thinking).toEqual({ type: 'enabled' });
+    expect(withReasoning.reasoning_effort).toBe('max');
+    expect(withReasoning.temperature).toBe(1);
+
+    const withoutReasoning = JSON.parse(bodies[1]!);
+    expect(withoutReasoning).not.toHaveProperty('thinking');
+    expect(withoutReasoning).not.toHaveProperty('reasoning_effort');
+    expect(withoutReasoning).not.toHaveProperty('temperature');
+  });
+
   it.each([
     {
       provider: 'anthropic',

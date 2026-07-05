@@ -5132,6 +5132,30 @@ export function SettingsDialog({
                 />
                 <p className="hint">{t('settings.maxTokensHint')}</p>
               </label>
+              {/* Reasoning effort only reaches custom Anthropic-compatible
+                  endpoints (z.ai GLM, etc.); real Anthropic rejects the
+                  fields, so the control is hidden there. */}
+              {apiProtocol === 'anthropic'
+              && !!cfg.baseUrl
+              && cfg.baseUrl !== 'https://api.anthropic.com' ? (
+                <label className="field">
+                  <span className="field-label">{t('settings.reasoningEffort')}</span>
+                  <select
+                    value={cfg.reasoningEffort ?? 'off'}
+                    onChange={(e) =>
+                      setCfg((c) => ({
+                        ...c,
+                        reasoningEffort: e.target.value as 'off' | 'default' | 'max',
+                      }))
+                    }
+                  >
+                    <option value="off">{t('settings.reasoningEffortOff')}</option>
+                    <option value="default">{t('settings.reasoningEffortDefault')}</option>
+                    <option value="max">{t('settings.reasoningEffortMax')}</option>
+                  </select>
+                  <p className="hint">{t('settings.reasoningEffortHint')}</p>
+                </label>
+              ) : null}
               <ByokModelField
                 customActive={apiModelCustomActive}
                 customInputRef={customModelInputRef}

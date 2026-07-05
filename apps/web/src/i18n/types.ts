@@ -414,6 +414,11 @@ export interface Dict {
   'settings.suggestedModelsHint': string;
   'settings.maxTokens': string;
   'settings.maxTokensHint': string;
+  'settings.reasoningEffort': string;
+  'settings.reasoningEffortHint': string;
+  'settings.reasoningEffortOff': string;
+  'settings.reasoningEffortDefault': string;
+  'settings.reasoningEffortMax': string;
   'settings.baseUrl': string;
   'settings.baseUrlInvalid': string;
   'settings.baseUrlCustomize': string;

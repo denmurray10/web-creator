@@ -639,6 +639,11 @@ export function registerChatRoutes(app: Express, ctx: RegisterChatRoutesDeps) {
     systemPrompt: unknown,
     messages: unknown,
     maxTokens: unknown,
+    reasoning?: {
+      thinking?: unknown;
+      reasoningEffort?: unknown;
+      temperature?: unknown;
+    },
   ) => {
     const payload: any = {
       model,
@@ -649,6 +654,19 @@ export function registerChatRoutes(app: Express, ctx: RegisterChatRoutesDeps) {
     };
     if (typeof systemPrompt === 'string' && systemPrompt) {
       payload.system = systemPrompt;
+    }
+    // Reasoning controls are forwarded ONLY when the client supplied them, so
+    // endpoints that don't understand these fields (real Anthropic, DeepSeek,
+    // MiniMax) never receive them. See ProxyStreamRequest in
+    // packages/contracts/src/api/proxy.ts.
+    if (reasoning?.thinking === true) {
+      payload.thinking = { type: 'enabled' };
+    }
+    if (typeof reasoning?.reasoningEffort === 'string' && reasoning.reasoningEffort) {
+      payload.reasoning_effort = reasoning.reasoningEffort;
+    }
+    if (typeof reasoning?.temperature === 'number') {
+      payload.temperature = reasoning.temperature;
     }
     return payload;
   };
@@ -899,8 +917,17 @@ export function registerChatRoutes(app: Express, ctx: RegisterChatRoutesDeps) {
     /** @type {Partial<ProxyStreamRequest>} */
     const proxyBody = req.body || {};
     if (rejectProxyPluginContext(proxyBody, res)) return;
-    const { baseUrl, apiKey, model, systemPrompt, messages, maxTokens } =
-      proxyBody;
+    const {
+      baseUrl,
+      apiKey,
+      model,
+      systemPrompt,
+      messages,
+      maxTokens,
+      thinking,
+      reasoningEffort,
+      temperature,
+    } = proxyBody;
     if (!baseUrl || !apiKey || !model) {
       return sendApiError(
         res,
@@ -936,7 +963,11 @@ export function registerChatRoutes(app: Express, ctx: RegisterChatRoutesDeps) {
     return runAnthropicChatStream(res, {
       url,
       headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
-      payload: buildAnthropicChatPayload(model, systemPrompt, messages, maxTokens),
+      payload: buildAnthropicChatPayload(model, systemPrompt, messages, maxTokens, {
+        thinking,
+        reasoningEffort,
+        temperature,
+      }),
       logTag: 'proxy:anthropic',
     });
   });

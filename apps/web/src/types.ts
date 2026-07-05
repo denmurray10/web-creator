@@ -423,6 +423,12 @@ export interface AppConfig {
   // Caps the upstream completion length in API mode. Defaults to 8192 when
   // unset; raise it for providers (e.g. MiMo) that allow longer responses.
   maxTokens?: number;
+  // BYOK reasoning effort for Anthropic-compatible endpoints that support it
+  // (e.g. z.ai GLM). 'off' (default) sends nothing — the provider decides.
+  // 'default' enables thinking at the provider's default effort; 'max' also
+  // requests maximum reasoning_effort. Only ever applied to CUSTOM Anthropic
+  // base URLs, never api.anthropic.com, so real Anthropic keeps working.
+  reasoningEffort?: 'off' | 'default' | 'max';
   // Optional Codex-style animated companion. Older configs that pre-date
   // the feature land at `undefined`, which the loader normalizes to a
   // safe default (un-adopted, hidden until the user opts in).

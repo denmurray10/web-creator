@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { historyWithApiAttachmentContext } from '../../src/api-attachment-context';
 import { buildProxyMessages, streamProxyEndpoint } from '../../src/providers/api-proxy';
-import type { ChatMessage } from '../../src/types';
+import type { AppConfig, ChatMessage } from '../../src/types';
 
 describe('buildProxyMessages', () => {
   afterEach(() => {
@@ -270,6 +270,103 @@ describe('buildProxyMessages', () => {
         ],
       },
     ]);
+  });
+});
+
+describe('streamProxyEndpoint reasoning gating', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  function captureProxyBody(): Record<string, unknown>[] {
+    const bodies: Record<string, unknown>[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_endpoint: string, init: { body: string }) => {
+        bodies.push(JSON.parse(init.body));
+        let sent = false;
+        return {
+          ok: true,
+          body: {
+            getReader: () => ({
+              read: async () =>
+                sent
+                  ? { done: true, value: undefined }
+                  : ((sent = true),
+                    {
+                      done: false,
+                      value: new TextEncoder().encode('event: end\ndata: {}\n\n'),
+                    }),
+            }),
+          },
+        };
+      }),
+    );
+    return bodies;
+  }
+
+  async function postedBody(
+    endpoint: string,
+    cfg: Partial<AppConfig>,
+  ): Promise<Record<string, unknown>> {
+    const bodies = captureProxyBody();
+    await streamProxyEndpoint(
+      endpoint,
+      { apiKey: 'k', baseUrl: '', model: 'glm-5.2', ...cfg } as AppConfig,
+      'system',
+      [{ id: 'm', role: 'user', content: 'hi', createdAt: 1 }],
+      new AbortController().signal,
+      { onDelta() {}, onDone() {}, onError() {} },
+    );
+    return bodies[0]!;
+  }
+
+  it('sends thinking + reasoning_effort + temperature for a custom Anthropic endpoint at max', async () => {
+    const body = await postedBody('/api/proxy/anthropic/stream', {
+      baseUrl: 'https://api.z.ai/api/anthropic',
+      reasoningEffort: 'max',
+    });
+    expect(body.thinking).toBe(true);
+    expect(body.reasoningEffort).toBe('max');
+    expect(body.temperature).toBe(1);
+  });
+
+  it('sends thinking but no reasoning_effort at default', async () => {
+    const body = await postedBody('/api/proxy/anthropic/stream', {
+      baseUrl: 'https://api.z.ai/api/anthropic',
+      reasoningEffort: 'default',
+    });
+    expect(body.thinking).toBe(true);
+    expect(body).not.toHaveProperty('reasoningEffort');
+    expect(body.temperature).toBe(1);
+  });
+
+  it('omits reasoning fields when off', async () => {
+    const body = await postedBody('/api/proxy/anthropic/stream', {
+      baseUrl: 'https://api.z.ai/api/anthropic',
+      reasoningEffort: 'off',
+    });
+    expect(body).not.toHaveProperty('thinking');
+    expect(body).not.toHaveProperty('reasoningEffort');
+  });
+
+  it('never sends reasoning fields to real Anthropic, even at max', async () => {
+    const body = await postedBody('/api/proxy/anthropic/stream', {
+      baseUrl: 'https://api.anthropic.com',
+      reasoningEffort: 'max',
+    });
+    expect(body).not.toHaveProperty('thinking');
+    expect(body).not.toHaveProperty('reasoningEffort');
+  });
+
+  it('never sends reasoning fields on a non-Anthropic endpoint', async () => {
+    const body = await postedBody('/api/proxy/openai/stream', {
+      baseUrl: 'https://api.z.ai/v1',
+      reasoningEffort: 'max',
+    });
+    expect(body).not.toHaveProperty('thinking');
+    expect(body).not.toHaveProperty('reasoningEffort');
   });
 });
 

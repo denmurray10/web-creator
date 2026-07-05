@@ -60,6 +60,7 @@ export async function streamProxyEndpoint(
         messages,
         maxTokens: effectiveMaxTokens(cfg),
         apiVersion: cfg.apiVersion,
+        ...anthropicReasoningBody(endpoint, cfg),
         ...(context?.projectId ? { projectId: context.projectId } : {}),
         ...(context?.byokImageModel
           ? { byokImageModel: context.byokImageModel }
@@ -150,6 +151,30 @@ export async function buildProxyMessages(
 
 function usesAnthropicMessagesPayload(endpoint: string): boolean {
   return endpoint.includes('/api/proxy/anthropic/');
+}
+
+/**
+ * Reasoning fields to add to the proxy body, or `{}` when they must not be
+ * sent. Emitted only for a CUSTOM Anthropic-compatible endpoint (z.ai GLM
+ * etc.) with the reasoning-effort setting enabled — never for real Anthropic
+ * (`api.anthropic.com`), whose /v1/messages rejects `reasoning_effort`. The
+ * daemon translates `thinking: true` into the upstream `thinking:{type:...}`.
+ */
+function anthropicReasoningBody(
+  endpoint: string,
+  cfg: AppConfig,
+): { thinking?: boolean; reasoningEffort?: 'max'; temperature?: number } {
+  if (!usesAnthropicMessagesPayload(endpoint)) return {};
+  const effort = cfg.reasoningEffort;
+  if (!effort || effort === 'off') return {};
+  if (!cfg.baseUrl || cfg.baseUrl === 'https://api.anthropic.com') return {};
+  // Thinking models generally require temperature 1.0; send it explicitly.
+  const body: { thinking?: boolean; reasoningEffort?: 'max'; temperature?: number } = {
+    thinking: true,
+    temperature: 1,
+  };
+  if (effort === 'max') body.reasoningEffort = 'max';
+  return body;
 }
 
 async function buildAnthropicMessageContent(

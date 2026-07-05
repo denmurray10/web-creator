@@ -428,6 +428,11 @@ export const zhCN: Dict = {
   "settings.maxTokens": "最大 tokens（可选）",
   "settings.maxTokensHint":
     "响应长度上限。每个 model 有调优过的默认值（在 placeholder 里显示），留空即使用，输入数字则覆盖。",
+  "settings.reasoningEffort": "推理强度",
+  "settings.reasoningEffortHint": "用于支持该功能的自定义 Anthropic 兼容端点（如 z.ai GLM）。关闭使用提供方默认值；最大请求最深入的推理（thinking + 最大强度）。不会发送到 api.anthropic.com。",
+  "settings.reasoningEffortOff": "关闭（提供方默认）",
+  "settings.reasoningEffortDefault": "默认（开启 thinking）",
+  "settings.reasoningEffortMax": "最大强度",
   "settings.apiHint": "仅保存在本浏览器。",
   "settings.skipForNow": "暂时跳过",
   "settings.getStarted": "开始使用",

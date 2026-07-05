@@ -429,6 +429,11 @@ export const zhTW: Dict = {
   "settings.maxTokens": "最大 tokens（可選）",
   "settings.maxTokensHint":
     "回應長度上限。每個 model 有調過的預設值（在 placeholder 顯示），留空即使用，輸入數字則覆蓋。",
+  "settings.reasoningEffort": "推理強度",
+  "settings.reasoningEffortHint": "用於支援此功能的自訂 Anthropic 相容端點（如 z.ai GLM）。關閉使用提供者預設值；最大請求最深入的推理（thinking + 最大強度）。不會傳送到 api.anthropic.com。",
+  "settings.reasoningEffortOff": "關閉（提供者預設）",
+  "settings.reasoningEffortDefault": "預設（開啟 thinking）",
+  "settings.reasoningEffortMax": "最大強度",
   "settings.apiHint":
     "請求會透過本機 daemon 代理送到你設定的 Base URL。Key 只儲存在目前瀏覽器中，並隨提供方請求送出。",
   "settings.skipForNow": "暫時跳過",

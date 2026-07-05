@@ -901,6 +901,65 @@
   background: linear-gradient(135deg, #ff5e3a 0%, #f0c14b 100%);
   color: #1a1410;
 }
+/* Favorite star — hover-revealed on the thumb (always visible once active
+   so starred cards read at a glance while scanning the grid). */
+.prompt-template-fav {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), transform var(--dur-quick) var(--ease-out);
+}
+.prompt-template-card:hover .prompt-template-fav,
+.prompt-template-card:focus-within .prompt-template-fav,
+.prompt-template-fav.is-active {
+  opacity: 1;
+}
+.prompt-template-fav:hover {
+  transform: scale(1.1);
+}
+.prompt-template-fav:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: 2px;
+  opacity: 1;
+}
+.prompt-template-fav.is-active {
+  color: var(--amber);
+}
+.prompt-template-fav.is-active svg {
+  fill: currentColor;
+}
+/* Toolbar favorites-only toggle, amber to match the stars it filters by. */
+.prompt-templates-fav-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+}
+.prompt-templates-fav-filter > span {
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.prompt-templates-fav-filter.is-active {
+  border-color: color-mix(in srgb, var(--amber) 45%, var(--border));
+  background: var(--amber-bg);
+  color: var(--amber);
+}
+.prompt-templates-fav-filter.is-active svg {
+  fill: currentColor;
+}
 .prompt-template-meta {
   display: flex;
   flex-direction: column;

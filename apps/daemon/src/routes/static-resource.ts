@@ -25,6 +25,12 @@ import { importShadcnDesignSystemProject } from '../design-systems/shadcn-import
 import { renderDesignSystemPreview } from '../design-systems/preview.js';
 import { renderDesignSystemShowcase } from '../design-systems/showcase.js';
 import { listPromptTemplates, readPromptTemplate } from '../prompt-templates.js';
+import {
+  addPromptTemplateFavorite,
+  isValidPromptTemplateFavorite,
+  readPromptTemplateFavorites,
+  removePromptTemplateFavorite,
+} from '../prompt-template-favorites.js';
 import { readAppConfig } from '../app-config.js';
 import { installFromTarget, uninstallById } from '../library-install.js';
 import type { RouteDeps } from '../server-context.js';
@@ -403,6 +409,54 @@ export function registerStaticResourceRoutes(app: Express, ctx: RegisterStaticRe
       res.json({
         promptTemplates: templates.map(({ prompt: _prompt, ...rest }) => rest),
       });
+    } catch (err: any) {
+      res.status(500).json({ error: String(err) });
+    }
+  });
+
+  // Gallery favorites — user-level state under the daemon data root, keyed
+  // on the template's stable surface/id identity. Mutations return the full
+  // post-mutation list so UI and CLI callers never reconcile deltas.
+  // (Registered before the :surface/:id detail route only for readability;
+  // `/favorites` is a single path segment so the two-param route can never
+  // capture it.)
+  app.get('/api/prompt-templates/favorites', async (_req, res) => {
+    try {
+      const favorites = await readPromptTemplateFavorites(RUNTIME_DATA_DIR);
+      res.json({ favorites });
+    } catch (err: any) {
+      res.status(500).json({ error: String(err) });
+    }
+  });
+
+  app.put('/api/prompt-templates/:surface/:id/favorite', async (req, res) => {
+    try {
+      const fav = { surface: req.params.surface, id: req.params.id };
+      if (!isValidPromptTemplateFavorite(fav)) {
+        return res.status(400).json({ error: 'invalid surface or id' });
+      }
+      // Favoriting a template that does not exist would plant an orphan key,
+      // so the add path verifies against the on-disk catalog first.
+      const tpl = await readPromptTemplate(PROMPT_TEMPLATES_DIR, fav.surface, fav.id);
+      if (!tpl)
+        return res.status(404).json({ error: 'prompt template not found' });
+      const favorites = await addPromptTemplateFavorite(RUNTIME_DATA_DIR, fav);
+      res.json({ favorites });
+    } catch (err: any) {
+      res.status(500).json({ error: String(err) });
+    }
+  });
+
+  app.delete('/api/prompt-templates/:surface/:id/favorite', async (req, res) => {
+    try {
+      const fav = { surface: req.params.surface, id: req.params.id };
+      if (!isValidPromptTemplateFavorite(fav)) {
+        return res.status(400).json({ error: 'invalid surface or id' });
+      }
+      // Removal stays idempotent and skips the catalog check so favorites of
+      // since-removed templates can always be cleaned up.
+      const favorites = await removePromptTemplateFavorite(RUNTIME_DATA_DIR, fav);
+      res.json({ favorites });
     } catch (err: any) {
       res.status(500).json({ error: String(err) });
     }

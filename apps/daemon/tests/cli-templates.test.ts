@@ -345,6 +345,107 @@ describe('od templates CLI', () => {
     expect(result.stderr).toMatch(/<id>/);
   });
 
+  it('GETs /api/prompt-templates/favorites on `templates favorites`', async () => {
+    stub.setResponder((req) => {
+      if (req.method === 'GET' && req.url === '/api/prompt-templates/favorites') {
+        return {
+          status: 200,
+          body: { favorites: [{ surface: 'image', id: 'still-life' }] },
+        };
+      }
+      return { status: 404, body: { error: 'unexpected' } };
+    });
+
+    const result = await runCli(['templates', 'favorites', '--daemon-url', stub.baseUrl]);
+
+    expect(result.code).toBe(0);
+    expect(stub.requests).toHaveLength(1);
+    expect(stub.requests[0]).toMatchObject({
+      method: 'GET',
+      url: '/api/prompt-templates/favorites',
+    });
+    expect(result.stdout).toContain('image\tstill-life');
+  });
+
+  it('PUTs the favorite route on `templates favorites add <surface> <id>`', async () => {
+    stub.setResponder((req) => {
+      if (
+        req.method === 'PUT'
+        && req.url === '/api/prompt-templates/image/still-life/favorite'
+      ) {
+        return {
+          status: 200,
+          body: { favorites: [{ surface: 'image', id: 'still-life' }] },
+        };
+      }
+      return { status: 404, body: { error: 'unexpected' } };
+    });
+
+    const result = await runCli([
+      'templates',
+      'favorites',
+      'add',
+      'image',
+      'still-life',
+      '--daemon-url',
+      stub.baseUrl,
+    ]);
+
+    expect(result.code).toBe(0);
+    expect(stub.requests).toHaveLength(1);
+    expect(stub.requests[0]).toMatchObject({
+      method: 'PUT',
+      url: '/api/prompt-templates/image/still-life/favorite',
+    });
+    expect(result.stdout).toContain('favorited image/still-life');
+  });
+
+  it('DELETEs the favorite route on `templates favorites remove <surface> <id>`', async () => {
+    stub.setResponder((req) => {
+      if (
+        req.method === 'DELETE'
+        && req.url === '/api/prompt-templates/video/pan-shot/favorite'
+      ) {
+        return { status: 200, body: { favorites: [] } };
+      }
+      return { status: 404, body: { error: 'unexpected' } };
+    });
+
+    const result = await runCli([
+      'templates',
+      'favorites',
+      'remove',
+      'video',
+      'pan-shot',
+      '--daemon-url',
+      stub.baseUrl,
+      '--json',
+    ]);
+
+    expect(result.code).toBe(0);
+    expect(stub.requests).toHaveLength(1);
+    expect(stub.requests[0]).toMatchObject({
+      method: 'DELETE',
+      url: '/api/prompt-templates/video/pan-shot/favorite',
+    });
+    expect(JSON.parse(result.stdout)).toEqual({ favorites: [] });
+  });
+
+  it('exits 2 and emits no HTTP request when `templates favorites add` lacks arguments', async () => {
+    const result = await runCli([
+      'templates',
+      'favorites',
+      'add',
+      'image',
+      '--daemon-url',
+      stub.baseUrl,
+    ]);
+
+    expect(result.code).toBe(2);
+    expect(stub.requests).toHaveLength(0);
+    expect(result.stderr).toMatch(/<surface> <id>/);
+  });
+
   it('prints usage on `od templates` with no sub-verb and exits 2', async () => {
     const result = await runCli(['templates']);
     expect(result.code).toBe(2);

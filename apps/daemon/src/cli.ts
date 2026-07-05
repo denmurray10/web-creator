@@ -6762,6 +6762,11 @@ async function runTemplates(args) {
                                                     files as a new template.
                      [--description <text>]
   od templates delete <id>                          Delete a saved template by id.
+  od templates favorites [list]                     List favorited gallery
+                                                    prompt templates.
+  od templates favorites add <surface> <id>         Favorite a gallery prompt
+                                                    template (surface: image|video).
+  od templates favorites remove <surface> <id>      Remove a gallery favorite.
 
 Common options:
   --daemon-url <url>   Open Design daemon HTTP base.
@@ -6901,6 +6906,65 @@ Common options:
         return process.stdout.write(JSON.stringify(data, null, 2) + '\n');
       }
       console.log(`[templates] deleted ${id}`);
+      return;
+    }
+    case 'favorites': {
+      // Gallery prompt-template favorites — same user state the web
+      // gallery's star toggle writes, so headless agents and the UI stay
+      // in lockstep. Mutations echo the daemon's full post-mutation list.
+      const positionals = positionalArgs(rest);
+      const verb = positionals[0] ?? 'list';
+      if (verb === 'list') {
+        let resp;
+        try {
+          resp = await fetch(`${base}/api/prompt-templates/favorites`);
+        } catch (err) {
+          surfaceFetchError(err, base);
+          process.exit(3);
+        }
+        if (!resp.ok) return structuredHttpFailure(resp);
+        const data = await resp.json();
+        if (flags.json) return process.stdout.write(JSON.stringify(data, null, 2) + '\n');
+        const favorites = Array.isArray(data?.favorites) ? data.favorites : [];
+        if (favorites.length === 0) {
+          console.log('No favorites. Add one with `od templates favorites add <surface> <id>`.');
+          return;
+        }
+        for (const fav of favorites) console.log(`${fav.surface}\t${fav.id}`);
+        return;
+      }
+      if (verb !== 'add' && verb !== 'remove') {
+        console.error(`unknown subcommand: od templates favorites ${verb}`);
+        process.exit(2);
+      }
+      const surface = positionals[1] ?? '';
+      const id = positionals[2] ?? '';
+      if (!surface || !id) {
+        console.error(`Usage: od templates favorites ${verb} <surface> <id>`);
+        process.exit(2);
+      }
+      let resp;
+      try {
+        resp = await fetch(
+          `${base}/api/prompt-templates/${encodeURIComponent(surface)}/${encodeURIComponent(id)}/favorite`,
+          { method: verb === 'add' ? 'PUT' : 'DELETE' },
+        );
+      } catch (err) {
+        surfaceFetchError(err, base);
+        process.exit(3);
+      }
+      // 400 = malformed surface/id, 404 = unknown template on add — both
+      // reachable user errors with a healthy daemon, so keep them out of
+      // the daemon-not-running recovery branch.
+      if (!resp.ok) {
+        if (resp.status === 400 || resp.status === 404) {
+          return structuredHttpFailure(resp, 'missing-input');
+        }
+        return structuredHttpFailure(resp);
+      }
+      const data = await resp.json();
+      if (flags.json) return process.stdout.write(JSON.stringify(data, null, 2) + '\n');
+      console.log(`[templates] ${verb === 'add' ? 'favorited' : 'unfavorited'} ${surface}/${id}`);
       return;
     }
     default:

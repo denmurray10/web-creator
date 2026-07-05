@@ -2029,6 +2029,10 @@ export interface Dict {
   'promptTemplates.allSources': string;
   'promptTemplates.sourceFilterAria': string;
   'promptTemplates.retry': string;
+  'promptTemplates.addFavorite': string;
+  'promptTemplates.removeFavorite': string;
+  'promptTemplates.favoritesOnly': string;
+  'promptTemplates.favoritesEmpty': string;
 
   // Designs tab
   'designs.subRecent': string;

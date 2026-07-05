@@ -14,6 +14,7 @@ import type {
   OpenDesignGithubLatestReleaseResponse,
   ImportLocalDesignSystemRequest,
   ImportLocalDesignSystemResponse,
+  PromptTemplateFavorite,
   ReplaceProjectWorkingDirResponse,
   ProjectFileVersion,
   ProjectFileVersionSource,
@@ -813,6 +814,37 @@ export async function fetchPromptTemplate(
     if (!resp.ok) return null;
     const json = (await resp.json()) as { promptTemplate: PromptTemplateDetail };
     return json.promptTemplate ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchPromptTemplateFavorites(): Promise<PromptTemplateFavorite[]> {
+  try {
+    const resp = await fetch('/api/prompt-templates/favorites');
+    if (!resp.ok) return [];
+    const json = (await resp.json()) as { favorites: PromptTemplateFavorite[] };
+    return json.favorites ?? [];
+  } catch {
+    return [];
+  }
+}
+
+/** Add or remove a gallery favorite. Returns the daemon's full post-mutation
+ *  list, or null when the call failed (callers revert optimistic state). */
+export async function setPromptTemplateFavorite(
+  surface: 'image' | 'video',
+  id: string,
+  favorite: boolean,
+): Promise<PromptTemplateFavorite[] | null> {
+  try {
+    const resp = await fetch(
+      `/api/prompt-templates/${encodeURIComponent(surface)}/${encodeURIComponent(id)}/favorite`,
+      { method: favorite ? 'PUT' : 'DELETE' },
+    );
+    if (!resp.ok) return null;
+    const json = (await resp.json()) as { favorites: PromptTemplateFavorite[] };
+    return json.favorites ?? [];
   } catch {
     return null;
   }

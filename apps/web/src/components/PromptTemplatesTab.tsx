@@ -1,12 +1,22 @@
 import { Input, Select } from '@open-design/components';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useI18n, useT } from '../i18n';
 import {
   localizePromptTemplateCategory,
   localizePromptTemplateSummary,
 } from '../i18n/content';
+import {
+  fetchPromptTemplateFavorites,
+  setPromptTemplateFavorite,
+} from '../providers/registry';
 import type { PromptTemplateSource, PromptTemplateSummary } from '../types';
 import { Icon } from './Icon';
+
+// Favorites are keyed on the template's stable identity so the set survives
+// title/summary localization and upstream copy edits.
+function favoriteKey(tpl: Pick<PromptTemplateSummary, 'surface' | 'id'>): string {
+  return `${tpl.surface}/${tpl.id}`;
+}
 
 // Stable, human-readable provider name used by the source filter and the
 // thumbnail badge. Anchored on `source.repo` (a small enumerated set) rather
@@ -41,6 +51,44 @@ export function PromptTemplatesTab({ surface, templates, onPreview }: Props) {
   const [filter, setFilter] = useState('');
   const [category, setCategory] = useState<string>('All');
   const [source, setSource] = useState<string>('All');
+  const [favorites, setFavorites] = useState<Set<string>>(() => new Set());
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchPromptTemplateFavorites().then((list) => {
+      if (cancelled) return;
+      setFavorites(new Set(list.map((fav) => favoriteKey(fav))));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Optimistic star toggle: flip locally, then reconcile with the daemon's
+  // post-mutation list (or revert on failure) so rapid toggles stay honest.
+  const toggleFavorite = (tpl: PromptTemplateSummary) => {
+    const key = favoriteKey(tpl);
+    const nextFavorite = !favorites.has(key);
+    setFavorites((current) => {
+      const next = new Set(current);
+      if (nextFavorite) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+    void setPromptTemplateFavorite(tpl.surface, tpl.id, nextFavorite).then((list) => {
+      if (list === null) {
+        setFavorites((current) => {
+          const next = new Set(current);
+          if (nextFavorite) next.delete(key);
+          else next.add(key);
+          return next;
+        });
+        return;
+      }
+      setFavorites(new Set(list.map((fav) => favoriteKey(fav))));
+    });
+  };
 
   const surfaceScoped = useMemo(
     () => templates.filter((tpl) => tpl.surface === surface),
@@ -64,7 +112,10 @@ export function PromptTemplatesTab({ surface, templates, onPreview }: Props) {
 
   const filtered = useMemo(() => {
     const q = filter.trim().toLowerCase();
-    return surfaceScoped.filter((tpl) => {
+    const matches = surfaceScoped.filter((tpl) => {
+      if (favoritesOnly && !favorites.has(favoriteKey(tpl))) {
+        return false;
+      }
       if (category !== 'All' && (tpl.category || 'General') !== category) {
         return false;
       }
@@ -84,7 +135,13 @@ export function PromptTemplatesTab({ surface, templates, onPreview }: Props) {
         || providerLabel(tpl.source).toLowerCase().includes(q)
       );
     });
-  }, [surfaceScoped, filter, category, source, locale]);
+    // Favorites float to the front; the catalog's curated order is preserved
+    // within each group (stable sort on a boolean rank).
+    return matches
+      .map((tpl, index) => ({ tpl, index, fav: favorites.has(favoriteKey(tpl)) ? 0 : 1 }))
+      .sort((a, b) => (a.fav - b.fav) || (a.index - b.index))
+      .map((entry) => entry.tpl);
+  }, [surfaceScoped, filter, category, source, locale, favorites, favoritesOnly]);
 
   if (surfaceScoped.length === 0) {
     return (
@@ -130,12 +187,28 @@ export function PromptTemplatesTab({ surface, templates, onPreview }: Props) {
             ))}
           </Select>
         ) : null}
+        <button
+          type="button"
+          className={`prompt-templates-fav-filter${favoritesOnly ? ' is-active' : ''}`}
+          aria-pressed={favoritesOnly}
+          aria-label={t('promptTemplates.favoritesOnly')}
+          title={t('promptTemplates.favoritesOnly')}
+          data-testid="prompt-templates-favorites-filter"
+          onClick={() => setFavoritesOnly((current) => !current)}
+        >
+          <Icon name="star" size={13} />
+          {favorites.size > 0 ? <span>{favorites.size}</span> : null}
+        </button>
         <span className="prompt-templates-count">
           {t('promptTemplates.countLabel', { n: filtered.length })}
         </span>
       </div>
       {filtered.length === 0 ? (
-        <div className="tab-empty">{t('promptTemplates.emptyNoMatch')}</div>
+        <div className="tab-empty">
+          {favoritesOnly && favorites.size === 0
+            ? t('promptTemplates.favoritesEmpty')
+            : t('promptTemplates.emptyNoMatch')}
+        </div>
       ) : (
         <div className="prompt-templates-grid">
           {filtered.map((tpl) => {
@@ -144,6 +217,8 @@ export function PromptTemplatesTab({ surface, templates, onPreview }: Props) {
               <PromptTemplateCard
                 key={tpl.id}
                 tpl={localized}
+                favorite={favorites.has(favoriteKey(tpl))}
+                onToggleFavorite={() => toggleFavorite(tpl)}
                 onPreview={() => onPreview(localized)}
               />
             );
@@ -159,9 +234,13 @@ export function PromptTemplatesTab({ surface, templates, onPreview }: Props) {
 
 function PromptTemplateCard({
   tpl,
+  favorite,
+  onToggleFavorite,
   onPreview,
 }: {
   tpl: PromptTemplateSummary;
+  favorite: boolean;
+  onToggleFavorite: () => void;
   onPreview: () => void;
 }) {
   const t = useT();
@@ -174,10 +253,21 @@ function PromptTemplateCard({
     ? `${tpl.source.author} · ${tpl.source.repo.split('/').pop()}`
     : tpl.source.repo.split('/').pop();
   return (
-    <button
-      type="button"
+    // role="button" div instead of <button>: the favorite star nests inside
+    // the card surface, and buttons cannot legally contain buttons (same
+    // pattern as .comment-side-item).
+    <div
+      role="button"
+      tabIndex={0}
       className="prompt-template-card"
+      data-testid="prompt-template-card"
       onClick={onPreview}
+      onKeyDown={(event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        if (event.target !== event.currentTarget) return;
+        event.preventDefault();
+        onPreview();
+      }}
       title={t('promptTemplates.openPreviewTitle')}
     >
       <span
@@ -210,6 +300,24 @@ function PromptTemplateCard({
             {provider}
           </span>
         ) : null}
+        <button
+          type="button"
+          className={`prompt-template-fav${favorite ? ' is-active' : ''}`}
+          aria-pressed={favorite}
+          aria-label={favorite
+            ? t('promptTemplates.removeFavorite')
+            : t('promptTemplates.addFavorite')}
+          title={favorite
+            ? t('promptTemplates.removeFavorite')
+            : t('promptTemplates.addFavorite')}
+          data-testid={`prompt-template-fav-${tpl.id}`}
+          onClick={(event) => {
+            event.stopPropagation();
+            onToggleFavorite();
+          }}
+        >
+          <Icon name="star" size={13} />
+        </button>
         {tpl.surface === 'video' && tpl.previewVideoUrl ? (
           <span className="prompt-template-thumb-play" aria-hidden>
             ▶
@@ -231,6 +339,6 @@ function PromptTemplateCard({
           {t('promptTemplates.sourcePrefix')} {sourceLabel}
         </span>
       </span>
-    </button>
+    </div>
   );
 }

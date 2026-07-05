@@ -42,7 +42,10 @@
     "context": {
       "craft": [
         "accessibility-baseline",
-        "state-coverage"
+        "state-coverage",
+        "color",
+        "typography",
+        "anti-ai-slop"
       ],
       "skills": [
         {

@@ -93,7 +93,18 @@ Build rules:
 
 ## Gate 6: Quality
 
-After generation, run a self-critique using this scorecard:
+Before scoring, close the two quality gaps the scorecard assumes are already
+handled. Run these skills — do not just describe them:
+
+- **design-token-consistency** — extract the artifact's implicit type, spacing,
+  color, radius, and shadow system and converge any section-to-section drift onto
+  one system (or the active design system). Incoherent tokens are the clearest
+  "AI-generated" tell.
+- **real-content** — replace any placeholder, lorem, or generic filler ("Feature
+  One", "$X/mo", adjective piles) with realistic, brief-grounded copy and plausible
+  data. Keep the honesty guardrails: no fabricated stats, no impersonation.
+
+Then run a self-critique using this scorecard:
 
 - Hierarchy: the page has a clear scan path and strong first-viewport signal.
 - Typography: type scale, line length, and spacing match the design contract.
@@ -108,23 +119,30 @@ Revise until the score is at least 4 out of 5 or until three critique iterations
 
 ## Gate 7: Screenshot QA
 
-When browser tooling is available, render and inspect at:
+This gate is the render–critique–fix loop applied to the finished build. Run the
+skills below; do not treat the gate as passed on reasoning about the code alone.
 
-- Desktop: 1440px wide
-- Tablet: 768px wide
-- Mobile: 390px wide
+When browser tooling is available:
 
-Check for:
+1. **visual-qa-loop** — render and capture the page at desktop (1440), tablet
+   (768), and mobile (390); read the pixels against its severity rubric; fix every
+   Blocker and Critical; re-render and repeat until the page passes or three rounds
+   are spent. If a vision model is configured, the screenshots are analysed by it
+   automatically.
+2. **responsive-audit** — on the same renders, hunt overflow, overlap, broken
+   grids, unscaled type, and cramped-or-endless mobile, and fix the root cause with
+   fluid units rather than one-off overrides.
+3. **accessibility-audit** — run axe-core when Node is available, else the manual
+   WCAG-AA checklist, and fix every serious/critical violation: contrast, focus
+   visibility, labels, landmarks, keyboard order, reduced-motion.
 
-- Blank screens or failed assets
-- Text overflow
-- Incoherent overlap
-- Broken navigation
-- Poor first-viewport framing
-- Missing focus states
-- Mobile sections that become too tall or too cramped
+Between them these cover the classic failures — blank screens, failed assets, text
+overflow, incoherent overlap, broken navigation, poor first-viewport framing,
+missing focus states, and mobile sections that become too tall or too cramped.
 
-If browser tooling is unavailable, state that screenshot QA was not run and explain what verification was run instead.
+If browser tooling is unavailable, run each skill in its static-mode fallback
+against the source, and state plainly in the handoff that screenshot QA was not run
+and exactly what was verified statically instead.
 
 ## Gate 8: Handoff
 

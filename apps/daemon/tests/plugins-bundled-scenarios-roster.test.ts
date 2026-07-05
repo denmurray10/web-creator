@@ -131,10 +131,30 @@ describe('plugins/_official/scenarios roster', () => {
     expect(manifest.od.context?.craft).toEqual([
       'accessibility-baseline',
       'state-coverage',
+      'color',
+      'typography',
+      'anti-ai-slop',
     ]);
     expect(manifest.od.capabilities).toEqual(
       expect.arrayContaining(['prompt:inject', 'pipeline:*', 'fs:write']),
     );
+
+    // The quality gates must invoke the verification skills by name — this is
+    // what turns the five skills from "available" into "always on" for every
+    // guided build. Assert it so the wiring can't silently regress.
+    const skill = await readFile(
+      path.join(scenariosRoot, 'od-website-designer', 'SKILL.md'),
+      'utf8',
+    );
+    for (const requiredSkill of [
+      'visual-qa-loop',
+      'responsive-audit',
+      'accessibility-audit',
+      'design-token-consistency',
+      'real-content',
+    ]) {
+      expect(skill).toContain(requiredSkill);
+    }
     expect(manifest.od.inputs.map((input: { name: string }) => input.name)).toEqual(
       expect.arrayContaining([
         'siteGoal',

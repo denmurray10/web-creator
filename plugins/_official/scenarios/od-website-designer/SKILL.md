@@ -57,13 +57,15 @@ State the evidence-based visual hypothesis before generating code. Include:
 
 - Design rationale and the brief signals behind it
 - Mood and energy
-- Hero composition
-- Navigation model
-- Section rhythm
+- Hero composition — name the sampled hero pattern
+- Navigation model — name the sampled nav pattern
+- Section rhythm — the page-level sequence (density, width, and surface alternation)
 - Motion level
 - Asset strategy
 
-Do not use preset archetypes, named brand references, bundled palettes, or house font stacks unless the user explicitly selected them. Direction locking controls the reasoning and approval process; it does not lock the product into a pre-authored style.
+Compose from proven patterns, do not invent each section from scratch. The `section-patterns` craft library (injected above) is a corpus of section-level compositions — heroes, navs, feature layouts, pricing, testimonials, CTAs, footers — that genuinely read as designed. Sample from it here: name the hero pattern, the nav pattern, and the page rhythm you are locking. This is the difference between "assembled" and "designed" output.
+
+Sampling structural patterns is not the same as binding a preset visual style. The section-pattern library carries brand-agnostic *structure* only — layout shape, hierarchy, and rhythm. Palette, type stack, radius, and posture still come solely from the user's brief, supplied references, active design system, or explicit approval. Do not use preset archetypes, named brand references, bundled palettes, or house font stacks unless the user explicitly selected them. Direction locking controls the reasoning and approval process; it does not lock the product into a pre-authored style.
 
 In `studio` mode, stop and wait for approval. In `standard` mode, proceed if the brief is clear. In `fast` mode, proceed after stating the direction.
 
@@ -72,10 +74,13 @@ In `studio` mode, stop and wait for approval. In `standard` mode, proceed if the
 Define the sitemap or page list before generating files. For each page or long-form landing page, list:
 
 - Sections in order
+- Named section pattern for each section, sampled from the `section-patterns` craft library (e.g. "Features: F-Alternating rows", "Pricing: PR-Three-tier anchored") — pick by intent, not habit
 - Primary content intent
 - Expected interactive states
 - Required empty, loading, error, and success states when relevant
 - Desktop, tablet, and mobile layout expectations
+
+Apply the library's page-rhythm rule: no two adjacent sections share the same shape, density, and background, and the one inverted/accent surface is spent on a single high-stakes section. If two sections want the same pattern, change one. Prefer 5–7 sections that each earn their scroll over a longer generic skeleton.
 
 ## Gate 5: Build
 

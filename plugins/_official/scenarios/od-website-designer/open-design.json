@@ -45,7 +45,8 @@
         "state-coverage",
         "color",
         "typography",
-        "anti-ai-slop"
+        "anti-ai-slop",
+        "section-patterns"
       ],
       "skills": [
         {

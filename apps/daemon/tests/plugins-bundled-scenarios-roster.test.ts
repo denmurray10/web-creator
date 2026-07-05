@@ -134,6 +134,7 @@ describe('plugins/_official/scenarios roster', () => {
       'color',
       'typography',
       'anti-ai-slop',
+      'section-patterns',
     ]);
     expect(manifest.od.capabilities).toEqual(
       expect.arrayContaining(['prompt:inject', 'pipeline:*', 'fs:write']),
@@ -155,6 +156,11 @@ describe('plugins/_official/scenarios roster', () => {
     ]) {
       expect(skill).toContain(requiredSkill);
     }
+
+    // The direction-lock and structure gates must sample the section-pattern
+    // corpus by name so generation composes from proven shapes instead of
+    // inventing each section — the "assembled → designed" wiring for #3.
+    expect(skill).toContain('section-patterns');
     expect(manifest.od.inputs.map((input: { name: string }) => input.name)).toEqual(
       expect.arrayContaining([
         'siteGoal',

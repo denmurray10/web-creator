@@ -370,6 +370,109 @@ describe('streamProxyEndpoint reasoning gating', () => {
   });
 });
 
+describe('streamProxyEndpoint vision-model routing', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  // Mocks both the image read (GET /api/projects/.../raw/...) and the proxy
+  // POST; returns the captured proxy body.
+  function captureProxyBody(): Record<string, unknown>[] {
+    const bodies: Record<string, unknown>[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init: { body?: string }) => {
+        if (String(url).startsWith('/api/proxy/')) {
+          bodies.push(JSON.parse(init!.body!));
+          let sent = false;
+          return {
+            ok: true,
+            body: {
+              getReader: () => ({
+                read: async () =>
+                  sent
+                    ? { done: true, value: undefined }
+                    : ((sent = true),
+                      {
+                        done: false,
+                        value: new TextEncoder().encode('event: end\ndata: {}\n\n'),
+                      }),
+              }),
+            },
+          };
+        }
+        // image read
+        return {
+          ok: true,
+          headers: {
+            get: (n: string) =>
+              n.toLowerCase() === 'content-type' ? 'image/png' : null,
+          },
+          arrayBuffer: async () => new Uint8Array([137, 80, 78, 71]).buffer,
+        };
+      }),
+    );
+    return bodies;
+  }
+
+  const withImage: ChatMessage = {
+    id: 'm',
+    role: 'user',
+    content: 'look at this reference',
+    createdAt: 1,
+    attachments: [{ path: 'ref.png', name: 'ref.png', kind: 'image', size: 4 }],
+  };
+  const textOnly: ChatMessage = { id: 'm', role: 'user', content: 'hi', createdAt: 1 };
+
+  async function postedBody(cfg: Partial<AppConfig>, history: ChatMessage[]) {
+    const bodies = captureProxyBody();
+    await streamProxyEndpoint(
+      '/api/proxy/anthropic/stream',
+      { apiKey: 'k', baseUrl: 'https://api.z.ai/api/anthropic', model: 'glm-5.2', ...cfg } as AppConfig,
+      'system',
+      history,
+      new AbortController().signal,
+      { onDelta() {}, onDone() {}, onError() {} },
+      { projectId: 'p1' },
+    );
+    return bodies[0]!;
+  }
+
+  it('routes an image-bearing request to the vision model', async () => {
+    const body = await postedBody({ visionModel: 'glm-4.6v' }, [withImage]);
+    expect(body.model).toBe('glm-4.6v');
+  });
+
+  it('keeps a text-only request on the chat model even when a vision model is set', async () => {
+    const body = await postedBody({ visionModel: 'glm-4.6v' }, [textOnly]);
+    expect(body.model).toBe('glm-5.2');
+  });
+
+  it('uses the chat model for images when no vision model is configured', async () => {
+    const body = await postedBody({}, [withImage]);
+    expect(body.model).toBe('glm-5.2');
+  });
+
+  it('does not split on real Anthropic (its chat model is already multimodal)', async () => {
+    const body = await postedBody(
+      { baseUrl: 'https://api.anthropic.com', visionModel: 'claude-vision' },
+      [withImage],
+    );
+    expect(body.model).toBe('glm-5.2');
+  });
+
+  it('suppresses reasoning fields on a vision request', async () => {
+    const body = await postedBody(
+      { visionModel: 'glm-4.6v', reasoningEffort: 'max' },
+      [withImage],
+    );
+    expect(body.model).toBe('glm-4.6v');
+    expect(body).not.toHaveProperty('thinking');
+    expect(body).not.toHaveProperty('reasoningEffort');
+  });
+});
+
 function userMessage(
   content: string,
   attachments: NonNullable<ChatMessage['attachments']>,

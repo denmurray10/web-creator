@@ -425,6 +425,8 @@ export const ko: Dict = {
   'settings.reasoningEffortOff': '끔 (공급자 기본값)',
   'settings.reasoningEffortDefault': '기본 (thinking 켜짐)',
   'settings.reasoningEffortMax': '최대 강도',
+  'settings.visionModel': '비전 모델',
+  'settings.visionModelHint': '선택 사항. 설정하면 이미지가 포함된 요청(첨부한 참조 이미지 또는 QA 스킬이 캡처한 스크린샷)이 채팅 모델 대신 이 모델을 사용합니다 — 동일한 베이스 URL과 키. 비워 두면 채팅 모델을 사용합니다. 예: glm-4.6v.',
   'settings.apiHint': '요청은 로컬 daemon 프록시를 통해 설정한 Base URL로 전송됩니다. 키는 이 브라우저에만 저장되며 제공자 요청과 함께 전송됩니다.',
   'settings.skipForNow': '지금은 건너뛰기',
   'settings.getStarted': '시작하기',

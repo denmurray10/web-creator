@@ -433,6 +433,8 @@ export const zhCN: Dict = {
   "settings.reasoningEffortOff": "关闭（提供方默认）",
   "settings.reasoningEffortDefault": "默认（开启 thinking）",
   "settings.reasoningEffortMax": "最大强度",
+  "settings.visionModel": "视觉模型",
+  "settings.visionModelHint": "可选。设置后，包含图片的请求（你附加的参考图，或 QA 技能截取的截图）将使用此模型而非聊天模型——base URL 和密钥相同。留空则使用聊天模型。示例：glm-4.6v。",
   "settings.apiHint": "仅保存在本浏览器。",
   "settings.skipForNow": "暂时跳过",
   "settings.getStarted": "开始使用",

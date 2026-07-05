@@ -434,6 +434,8 @@ export const zhTW: Dict = {
   "settings.reasoningEffortOff": "關閉（提供者預設）",
   "settings.reasoningEffortDefault": "預設（開啟 thinking）",
   "settings.reasoningEffortMax": "最大強度",
+  "settings.visionModel": "視覺模型",
+  "settings.visionModelHint": "選填。設定後，包含圖片的請求（你附加的參考圖，或 QA 技能擷取的截圖）會使用此模型而非聊天模型——base URL 與金鑰相同。留空則使用聊天模型。範例：glm-4.6v。",
   "settings.apiHint":
     "請求會透過本機 daemon 代理送到你設定的 Base URL。Key 只儲存在目前瀏覽器中，並隨提供方請求送出。",
   "settings.skipForNow": "暫時跳過",

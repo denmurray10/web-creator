@@ -425,6 +425,8 @@ export const it: Dict = {
   'settings.reasoningEffortOff': 'Off (predefinito del provider)',
   'settings.reasoningEffortDefault': 'Predefinito (thinking attivo)',
   'settings.reasoningEffortMax': 'Sforzo massimo',
+  'settings.visionModel': 'Modello di visione',
+  'settings.visionModelHint': 'Facoltativo. Quando impostato, le richieste che includono un\'immagine (un riferimento che alleghi o uno screenshot catturato da una skill di QA) usano questo modello invece del modello di chat — stesso base URL e chiave. Lascia vuoto per usare il modello di chat. Esempio: glm-4.6v.',
   'settings.apiHint': 'Le chiamate passano attraverso il proxy del daemon locale verso l\'URL di base definito. La chiave è memorizzata solo in questo browser e inviata con le richieste al provider.',
   'settings.skipForNow': 'Salta per ora',
   'settings.getStarted': 'Inizia',

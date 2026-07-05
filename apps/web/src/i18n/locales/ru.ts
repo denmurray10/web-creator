@@ -425,6 +425,8 @@ export const ru: Dict = {
   'settings.reasoningEffortOff': 'Выкл (по умолчанию провайдера)',
   'settings.reasoningEffortDefault': 'По умолчанию (thinking вкл)',
   'settings.reasoningEffortMax': 'Максимальное усилие',
+  'settings.visionModel': 'Модель зрения',
+  'settings.visionModelHint': 'Необязательно. Если задано, запросы с изображением (приложенный референс или снимок экрана, сделанный QA-скиллом) используют эту модель вместо чат-модели — тот же базовый URL и ключ. Оставьте пустым, чтобы использовать чат-модель. Пример: glm-4.6v.',
   'settings.apiHint': 'Запросы отправляются через локальный прокси daemon на указанную Base URL. Ключ хранится только в этом браузере и отправляется в запросах к провайдеру.',
   'settings.skipForNow': 'Пропустить сейчас',
   'settings.getStarted': 'Начать',

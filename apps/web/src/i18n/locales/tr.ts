@@ -425,6 +425,8 @@ export const tr: Dict = {
   'settings.reasoningEffortOff': 'Kapalı (sağlayıcı varsayılanı)',
   'settings.reasoningEffortDefault': 'Varsayılan (thinking açık)',
   'settings.reasoningEffortMax': 'Maksimum çaba',
+  'settings.visionModel': 'Görü modeli',
+  'settings.visionModelHint': 'İsteğe bağlı. Ayarlandığında, görsel içeren istekler (eklediğiniz bir referans veya bir QA becerisinin aldığı ekran görüntüsü) sohbet modeli yerine bu modeli kullanır — aynı temel URL ve anahtar. Sohbet modelini kullanmak için boş bırakın. Örnek: glm-4.6v.',
   'settings.apiHint': 'İstekler yerel daemon proxy üzerinden ayarladığınız Base URLye gönderilir. Anahtar yalnızca bu tarayıcıda saklanır ve sağlayıcı istekleriyle birlikte gönderilir.',
   'settings.skipForNow': 'Şimdilik atla',
   'settings.getStarted': 'Başla',

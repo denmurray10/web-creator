@@ -425,6 +425,8 @@ export const fr: Dict = {
   'settings.reasoningEffortOff': 'Désactivé (défaut du fournisseur)',
   'settings.reasoningEffortDefault': 'Par défaut (thinking activé)',
   'settings.reasoningEffortMax': 'Effort maximal',
+  'settings.visionModel': 'Modèle de vision',
+  'settings.visionModelHint': 'Facultatif. Lorsqu\'il est défini, les requêtes contenant une image (une référence que vous joignez ou une capture prise par une skill de QA) utilisent ce modèle au lieu du modèle de chat — même URL de base et même clé. Laissez vide pour utiliser le modèle de chat. Exemple : glm-4.6v.',
   'settings.apiHint': 'Stockée uniquement dans ce navigateur.',
   'settings.skipForNow': 'Passer pour l\'instant',
   'settings.getStarted': 'Commencer',

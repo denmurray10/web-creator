@@ -419,6 +419,8 @@ export interface Dict {
   'settings.reasoningEffortOff': string;
   'settings.reasoningEffortDefault': string;
   'settings.reasoningEffortMax': string;
+  'settings.visionModel': string;
+  'settings.visionModelHint': string;
   'settings.baseUrl': string;
   'settings.baseUrlInvalid': string;
   'settings.baseUrlCustomize': string;

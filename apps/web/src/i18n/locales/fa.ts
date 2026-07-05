@@ -425,6 +425,8 @@ export const fa: Dict = {
   'settings.reasoningEffortOff': 'خاموش (پیش‌فرض ارائه‌دهنده)',
   'settings.reasoningEffortDefault': 'پیش‌فرض (تفکر روشن)',
   'settings.reasoningEffortMax': 'حداکثر تلاش',
+  'settings.visionModel': 'مدل بینایی',
+  'settings.visionModelHint': 'اختیاری. وقتی تنظیم شود، درخواست‌هایی که شامل تصویر هستند (مرجعی که پیوست می‌کنید یا اسکرین‌شاتی که یک مهارت QA می‌گیرد) از این مدل به‌جای مدل گفتگو استفاده می‌کنند — با همان نشانی پایه و کلید. برای استفاده از مدل گفتگو خالی بگذارید. مثال: glm-4.6v.',
   'settings.apiHint': 'درخواست‌ها از طریق پراکسی daemon محلی به Base URL تنظیم‌شده ارسال می‌شوند. کلید فقط در همین مرورگر ذخیره می‌شود و همراه درخواست‌های ارائه‌دهنده فرستاده می‌شود.',
   'settings.skipForNow': 'فعلاً رد کنید',
   'settings.getStarted': 'شروع کنید',

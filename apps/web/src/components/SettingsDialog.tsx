@@ -5156,6 +5156,26 @@ export function SettingsDialog({
                   <p className="hint">{t('settings.reasoningEffortHint')}</p>
                 </label>
               ) : null}
+              {/* Vision model: image-bearing requests route here (same base
+                  URL / key) so a dedicated vision model can analyse images
+                  while the chat model does generation. Custom Anthropic
+                  endpoints only. */}
+              {apiProtocol === 'anthropic'
+              && !!cfg.baseUrl
+              && cfg.baseUrl !== 'https://api.anthropic.com' ? (
+                <label className="field">
+                  <span className="field-label">{t('settings.visionModel')}</span>
+                  <input
+                    type="text"
+                    placeholder="glm-4.6v"
+                    value={cfg.visionModel ?? ''}
+                    onChange={(e) =>
+                      setCfg((c) => ({ ...c, visionModel: e.target.value }))
+                    }
+                  />
+                  <p className="hint">{t('settings.visionModelHint')}</p>
+                </label>
+              ) : null}
               <ByokModelField
                 customActive={apiModelCustomActive}
                 customInputRef={customModelInputRef}

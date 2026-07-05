@@ -425,6 +425,8 @@ export const ptBR: Dict = {
   'settings.reasoningEffortOff': 'Desligado (padrão do provedor)',
   'settings.reasoningEffortDefault': 'Padrão (thinking ligado)',
   'settings.reasoningEffortMax': 'Esforço máximo',
+  'settings.visionModel': 'Modelo de visão',
+  'settings.visionModelHint': 'Opcional. Quando definido, requisições que incluem uma imagem (uma referência que você anexa ou uma captura de tela feita por uma skill de QA) usam este modelo em vez do modelo de chat — mesma base URL e chave. Deixe em branco para usar o modelo de chat. Exemplo: glm-4.6v.',
   'settings.apiHint': 'As chamadas passam pelo proxy do daemon local até a Base URL definida. A chave fica armazenada apenas neste navegador e é enviada com as requisições ao provedor.',
   'settings.skipForNow': 'Pular por enquanto',
   'settings.getStarted': 'Começar',

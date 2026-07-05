@@ -425,6 +425,8 @@ export const en: Dict = {
   'settings.reasoningEffortOff': 'Off (provider default)',
   'settings.reasoningEffortDefault': 'Default (thinking on)',
   'settings.reasoningEffortMax': 'Max effort',
+  'settings.visionModel': 'Vision model',
+  'settings.visionModelHint': 'Optional. When set, requests that include an image (a reference you attach, or a screenshot a QA skill captures) use this model instead of the chat model — same base URL and key. Leave blank to use the chat model. Example: glm-4.6v.',
   'settings.apiHint': 'Stored only in this browser.',
   'settings.skipForNow': 'Skip for now',
   'settings.getStarted': 'Get started',

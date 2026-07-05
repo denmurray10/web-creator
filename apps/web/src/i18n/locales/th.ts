@@ -425,6 +425,8 @@ export const th: Dict = {
   'settings.reasoningEffortOff': 'ปิด (ค่าเริ่มต้นผู้ให้บริการ)',
   'settings.reasoningEffortDefault': 'ค่าเริ่มต้น (เปิด thinking)',
   'settings.reasoningEffortMax': 'ความพยายามสูงสุด',
+  'settings.visionModel': 'โมเดลการมองเห็น',
+  'settings.visionModelHint': 'ไม่บังคับ เมื่อกำหนดไว้ คำขอที่มีรูปภาพ (ภาพอ้างอิงที่คุณแนบ หรือภาพหน้าจอที่สกิล QA จับไว้) จะใช้โมเดลนี้แทนโมเดลแชท — base URL และคีย์เดียวกัน เว้นว่างไว้เพื่อใช้โมเดลแชท ตัวอย่าง: glm-4.6v',
   'settings.apiHint': 'คำสั่งจะถูกส่งผ่าน local daemon proxy ไปยัง base URL ที่คุณตั้งไว้ API Key จะถูกเก็บในเบราว์เซอร์นี้เท่านั้น',
   'settings.skipForNow': 'ข้ามไปก่อน',
   'settings.getStarted': 'เริ่มต้นใช้งาน',

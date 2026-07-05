@@ -425,6 +425,8 @@ export const id: Dict = {
   'settings.reasoningEffortOff': 'Nonaktif (default penyedia)',
   'settings.reasoningEffortDefault': 'Default (thinking aktif)',
   'settings.reasoningEffortMax': 'Upaya maksimal',
+  'settings.visionModel': 'Model visi',
+  'settings.visionModelHint': 'Opsional. Bila diisi, permintaan yang menyertakan gambar (referensi yang Anda lampirkan, atau tangkapan layar dari skill QA) memakai model ini alih-alih model chat — base URL dan kunci yang sama. Kosongkan untuk memakai model chat. Contoh: glm-4.6v.',
   'settings.apiHint': 'Panggilan dikirim langsung dari browser ini ke base URL yang kamu atur. Tanpa proxy. Key tidak keluar dari localStorage.',
   'settings.skipForNow': 'Lewati dulu',
   'settings.getStarted': 'Mulai',

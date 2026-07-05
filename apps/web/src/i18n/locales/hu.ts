@@ -425,6 +425,8 @@ export const hu: Dict = {
   'settings.reasoningEffortOff': 'Ki (szolgáltató alapértelmezése)',
   'settings.reasoningEffortDefault': 'Alapértelmezett (thinking be)',
   'settings.reasoningEffortMax': 'Maximális erőfeszítés',
+  'settings.visionModel': 'Látómodell',
+  'settings.visionModelHint': 'Opcionális. Ha be van állítva, a képet tartalmazó kérések (egy csatolt referencia vagy egy QA-skill által készített képernyőkép) ezt a modellt használják a csevegőmodell helyett — ugyanaz az alap-URL és kulcs. Hagyd üresen a csevegőmodell használatához. Példa: glm-4.6v.',
   'settings.apiHint': 'A hívások a helyi daemon proxyn keresztül mennek a beállított Base URL-re. A kulcs csak ebben a böngészőben tárolódik, és a szolgáltatói kérésekkel együtt kerül elküldésre.',
   'settings.skipForNow': 'Most kihagyom',
   'settings.getStarted': 'Kezdjük',

@@ -425,6 +425,8 @@ export const uk: Dict = {
   'settings.reasoningEffortOff': 'Вимк (типове провайдера)',
   'settings.reasoningEffortDefault': 'Типове (thinking увімкнено)',
   'settings.reasoningEffortMax': 'Максимальне зусилля',
+  'settings.visionModel': 'Модель зору',
+  'settings.visionModelHint': 'Необовʼязково. Якщо задано, запити із зображенням (доданий референс або знімок екрана, зроблений QA-скілом) використовують цю модель замість чат-моделі — той самий базовий URL і ключ. Залиште порожнім, щоб використовувати чат-модель. Приклад: glm-4.6v.',
   'settings.apiHint': 'Запити надсилаються через локальний проксі daemon до вказаного Base URL. Ключ зберігається лише в цьому браузері й надсилається із запитами до провайдера.',
   'settings.skipForNow': 'Пропустити зараз',
   'settings.getStarted': 'Почати',

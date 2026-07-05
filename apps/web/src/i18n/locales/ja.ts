@@ -425,6 +425,8 @@ export const ja: Dict = {
   'settings.reasoningEffortOff': 'オフ（プロバイダー既定）',
   'settings.reasoningEffortDefault': '既定（thinking オン）',
   'settings.reasoningEffortMax': '最大強度',
+  'settings.visionModel': 'ビジョンモデル',
+  'settings.visionModelHint': '任意。設定すると、画像を含むリクエスト（添付した参照画像や、QAスキルが撮影したスクリーンショット）は、チャットモデルの代わりにこのモデルを使用します（同じベースURLとキー）。空欄の場合はチャットモデルを使用します。例: glm-4.6v。',
   'settings.apiHint': 'リクエストはローカル daemon プロキシ経由で設定した Base URL に送信されます。キーはこのブラウザ内にのみ保存され、プロバイダーへのリクエスト時に送信されます。',
   'settings.skipForNow': '今はスキップ',
   'settings.getStarted': '始める',

@@ -49,18 +49,25 @@ export async function streamProxyEndpoint(
 
   try {
     const messages = await buildProxyMessages(endpoint, history, context);
+    // Route image-bearing requests to the configured vision model (same base
+    // URL / key), so a dedicated vision model can analyse images while the
+    // chat model keeps doing generation. Reasoning fields are suppressed on
+    // vision requests — the vision model is a different model with unknown
+    // reasoning support.
+    const useVision = shouldUseVisionModel(endpoint, cfg, messages);
+    const model = useVision ? cfg.visionModel!.trim() : cfg.model;
     const resp = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         baseUrl: cfg.baseUrl,
         apiKey: cfg.apiKey,
-        model: cfg.model,
+        model,
         systemPrompt: system,
         messages,
-        maxTokens: effectiveMaxTokens(cfg),
+        maxTokens: effectiveMaxTokens({ maxTokens: cfg.maxTokens, model }),
         apiVersion: cfg.apiVersion,
-        ...anthropicReasoningBody(endpoint, cfg),
+        ...(useVision ? {} : anthropicReasoningBody(endpoint, cfg)),
         ...(context?.projectId ? { projectId: context.projectId } : {}),
         ...(context?.byokImageModel
           ? { byokImageModel: context.byokImageModel }
@@ -151,6 +158,34 @@ export async function buildProxyMessages(
 
 function usesAnthropicMessagesPayload(endpoint: string): boolean {
   return endpoint.includes('/api/proxy/anthropic/');
+}
+
+/** True when any built message carries an image content block — the signal
+ *  that this request is doing image analysis and should use the vision model. */
+function messagesContainImage(messages: ProxyMessage[]): boolean {
+  return messages.some(
+    (message) =>
+      Array.isArray(message.content) &&
+      message.content.some((block) => block.type === 'image'),
+  );
+}
+
+/**
+ * Whether to route this request to the configured vision model instead of the
+ * chat model. Only on the Anthropic path (the one that materializes image
+ * blocks), only when a vision model is set and the request actually carries an
+ * image, and only for a CUSTOM Anthropic base URL (real Anthropic's chat model
+ * is already multimodal, so no split is needed there).
+ */
+function shouldUseVisionModel(
+  endpoint: string,
+  cfg: AppConfig,
+  messages: ProxyMessage[],
+): boolean {
+  if (!usesAnthropicMessagesPayload(endpoint)) return false;
+  if (!cfg.visionModel || !cfg.visionModel.trim()) return false;
+  if (!cfg.baseUrl || cfg.baseUrl === 'https://api.anthropic.com') return false;
+  return messagesContainImage(messages);
 }
 
 /**

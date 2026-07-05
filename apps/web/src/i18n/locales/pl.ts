@@ -425,6 +425,8 @@ export const pl: Dict = {
   'settings.reasoningEffortOff': 'Wył. (domyślne dostawcy)',
   'settings.reasoningEffortDefault': 'Domyślne (thinking wł.)',
   'settings.reasoningEffortMax': 'Maksymalny wysiłek',
+  'settings.visionModel': 'Model wizyjny',
+  'settings.visionModelHint': 'Opcjonalne. Gdy ustawione, żądania zawierające obraz (dołączona referencja lub zrzut ekranu wykonany przez skill QA) używają tego modelu zamiast modelu czatu — ten sam bazowy URL i klucz. Pozostaw puste, aby użyć modelu czatu. Przykład: glm-4.6v.',
   'settings.apiHint': 'Wywołania są wysyłane przez lokalny proxy daemon do ustawionego Base URL. Klucz jest przechowywany tylko w tej przeglądarce i wysyłany z żądaniami do dostawcy.',
   'settings.skipForNow': 'Pomiń na razie',
   'settings.getStarted': 'Rozpocznij',

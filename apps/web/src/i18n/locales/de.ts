@@ -425,6 +425,8 @@ export const de: Dict = {
   'settings.reasoningEffortOff': 'Aus (Anbieter-Vorgabe)',
   'settings.reasoningEffortDefault': 'Standard (Thinking an)',
   'settings.reasoningEffortMax': 'Maximaler Aufwand',
+  'settings.visionModel': 'Vision-Modell',
+  'settings.visionModelHint': 'Optional. Wenn gesetzt, verwenden Anfragen mit einem Bild (eine angehängte Referenz oder ein von einem QA-Skill erstellter Screenshot) dieses Modell statt des Chat-Modells — gleiche Basis-URL und gleicher Schlüssel. Leer lassen, um das Chat-Modell zu verwenden. Beispiel: glm-4.6v.',
   'settings.apiHint': 'Anfragen werden über den lokalen Daemon-Proxy an die festgelegte Base URL gesendet. Der Schlüssel wird nur in diesem Browser gespeichert und mit Provider-Anfragen gesendet.',
   'settings.skipForNow': 'Vorerst überspringen',
   'settings.getStarted': 'Loslegen',

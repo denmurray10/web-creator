@@ -429,6 +429,12 @@ export interface AppConfig {
   // requests maximum reasoning_effort. Only ever applied to CUSTOM Anthropic
   // base URLs, never api.anthropic.com, so real Anthropic keeps working.
   reasoningEffort?: 'off' | 'default' | 'max';
+  // BYOK vision model for Anthropic-compatible endpoints. When set, requests
+  // that carry an image (a reference the user attaches, or a screenshot a QA
+  // skill captures) are routed to THIS model instead of the chat model —
+  // using the same base URL and key — so e.g. z.ai GLM-4.6V can analyse
+  // images while GLM 5.2 keeps doing generation. Empty = use the chat model.
+  visionModel?: string;
   // Optional Codex-style animated companion. Older configs that pre-date
   // the feature land at `undefined`, which the loader normalizes to a
   // safe default (un-adopted, hidden until the user opts in).

@@ -425,6 +425,8 @@ export const ar: Dict = {
   'settings.reasoningEffortOff': 'إيقاف (افتراضي المزوّد)',
   'settings.reasoningEffortDefault': 'افتراضي (التفكير مفعّل)',
   'settings.reasoningEffortMax': 'أقصى جهد',
+  'settings.visionModel': 'نموذج الرؤية',
+  'settings.visionModelHint': 'اختياري. عند تعيينه، تستخدم الطلبات التي تتضمن صورة (مرجع ترفقه أو لقطة شاشة يلتقطها فحص الجودة) هذا النموذج بدلاً من نموذج المحادثة — بنفس عنوان القاعدة والمفتاح. اتركه فارغًا لاستخدام نموذج المحادثة. مثال: glm-4.6v.',
   'settings.apiHint': 'تُرسل الطلبات عبر وكيل daemon المحلي إلى Base URL الذي تحدده. يُحفظ المفتاح في هذا المتصفح فقط ويُرسل مع طلبات المزود.',
   'settings.skipForNow': 'تخطي الآن',
   'settings.getStarted': 'ابدأ الآن',

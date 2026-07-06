@@ -19,6 +19,7 @@ import { isOpenAICompatible, streamMessageOpenAI } from './openai-compatible';
 import { streamMessageSenseAudio } from './senseaudio-compatible';
 import { streamMessageAIHubMix } from './aihubmix-compatible';
 import { usesAnthropicProxy } from '../utils/apiProtocol';
+import { clarifyProviderError } from './provider-error';
 
 // Re-export for convenience
 export { isOpenAICompatible } from './openai-compatible';
@@ -42,7 +43,7 @@ export async function streamMessage(
   system: string,
   history: ChatMessage[],
   signal: AbortSignal,
-  handlers: StreamHandlers,
+  rawHandlers: StreamHandlers,
   // Only the senseaudio / aihubmix branches read `context.projectId`
   // today (so the daemon-side `generate_image` tool can write into the
   // active project's folder). Other branches accept and ignore — keeping the
@@ -50,6 +51,16 @@ export async function streamMessage(
   // the same shape regardless of protocol.
   context?: ProxyContext,
 ): Promise<void> {
+  // Every provider branch (and the inline error paths) reports failures through
+  // `handlers.onError`. Route them all through the classifier once here so a
+  // downed daemon, a 403 origin block, a rejected key, or a rate-limit each
+  // surface as a clear, actionable message instead of a cryptic string that
+  // "looks like a broken key". See providers/provider-error.ts.
+  const handlers: StreamHandlers = {
+    ...rawHandlers,
+    onError: (err) => rawHandlers.onError(clarifyProviderError(err)),
+  };
+
   // Prefer the explicit Settings protocol; keep the legacy heuristic as a
   // fallback for configs saved before apiProtocol existed.
   if (cfg.apiProtocol === 'azure') {

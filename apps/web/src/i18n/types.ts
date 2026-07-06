@@ -421,6 +421,8 @@ export interface Dict {
   'settings.reasoningEffortMax': string;
   'settings.visionModel': string;
   'settings.visionModelHint': string;
+  'settings.planningModel': string;
+  'settings.planningModelHint': string;
   'settings.baseUrl': string;
   'settings.baseUrlInvalid': string;
   'settings.baseUrlCustomize': string;
@@ -3780,6 +3782,10 @@ export interface Dict {
   'qf.cardSelected': string;
   'qf.cardRefs': string;
   'qf.cardSampleText': string;
+  'qf.uploadCta': string;
+  'qf.uploading': string;
+  'qf.uploadFailed': string;
+  'qf.uploadRemove': string;
   'questions.tabLabel': string;
   'questions.banner': string;
   'questions.bannerAnswered': string;
@@ -3787,6 +3793,9 @@ export interface Dict {
   'questions.generating': string;
   'questions.skipAll': string;
   'questions.autoSkipHint': string;
+  'questions.stepOf': string;
+  'questions.back': string;
+  'questions.next': string;
 
   // Inline <od-card> memory cards (display-only siblings of question-form)
   'artifact.odCardTaskBriefChip': string;

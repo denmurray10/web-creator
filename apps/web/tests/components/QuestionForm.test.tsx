@@ -319,6 +319,66 @@ describe('QuestionFormView', () => {
     expect(onSubmit.mock.calls[0]?.[1]).toEqual({ platform: 'mobile' });
   });
 
+  it('renders only the visible question in paged mode', () => {
+    const twoQ = {
+      id: 'discovery',
+      title: 'Quick brief',
+      questions: [
+        { id: 'a', label: 'Question A', type: 'text' },
+        { id: 'b', label: 'Question B', type: 'text' },
+      ],
+    } as QuestionForm;
+    const { container } = render(
+      <QuestionFormView
+        form={twoQ}
+        interactive
+        hideInternalSubmit
+        visibleQuestionId="b"
+        onSubmit={vi.fn()}
+      />,
+    );
+
+    expect(container.querySelectorAll('.qf-field')).toHaveLength(1);
+    expect(screen.getByText('Question B')).toBeTruthy();
+    expect(screen.queryByText('Question A')).toBeNull();
+  });
+
+  it('uploads file-question picks and serializes their project paths', async () => {
+    const onUploadFiles = vi.fn(async (files: File[]) =>
+      files.map((f) => ({ path: `references/${f.name}`, name: f.name })),
+    );
+    const onSubmit = vi.fn();
+    const refForm = {
+      id: 'discovery',
+      title: 'Quick brief',
+      questions: [{ id: 'references', label: 'References', type: 'file', multiple: true }],
+    } as QuestionForm;
+
+    const { container } = render(
+      <QuestionFormView
+        form={refForm}
+        interactive
+        onUploadFiles={onUploadFiles}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    const input = container.querySelector('.qf-file-hidden') as HTMLInputElement;
+    const file = new File(['x'], 'hero.png', { type: 'image/png' });
+    fireEvent.change(input, { target: { files: [file] } });
+
+    // The uploaded-file chip appears once the async upload resolves.
+    await screen.findByText('hero.png');
+    expect(onUploadFiles).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send answers' }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.stringContaining('- References: references/hero.png'),
+      { references: ['references/hero.png'] },
+    );
+  });
+
   it('submits native defaults for required color and defaultless range controls', () => {
     const nativeDefaultsForm = {
       id: 'native-defaults',

@@ -1,29 +1,25 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { questionsFormTrackingId } from '@open-design/contracts/analytics';
 import { useT } from '../i18n';
 import { useAnalytics } from '../analytics/provider';
 import { trackQuestionsFormClick, trackQuestionsFormSurfaceView } from '../analytics/events';
 import type { QuestionForm } from '../artifacts/question-form';
-import { QuestionFormView, type QuestionFormHandle } from './QuestionForm';
+import { uploadProjectFiles } from '../providers/registry';
+import {
+  QuestionFormView,
+  type QuestionFormHandle,
+  type UploadedFileRef,
+} from './QuestionForm';
 
-// Surface one new question every this many ms. The agent often emits the whole
-// form artifact in a single chunk, so we can't rely on the parse count
-// trickling in — we always play this reveal client-side so the frame shows
-// first and each question slides in after it.
-const REVEAL_INTERVAL_MS = 280;
+// A single-select answer auto-advances to the next question after this delay,
+// so the click that picks the option reads as "answered → moving on" (the
+// Typeform feel) without snapping away before the selection is visible.
+const AUTO_ADVANCE_MS = 260;
 
-// Form occurrences whose one-by-one reveal has already played to completion.
-// The Questions tab is conditionally mounted, so when the streaming assistant
-// message is reconciled to its persisted copy the tab momentarily loses the
-// form, unmounts the panel, then re-focuses and remounts it — which would
-// otherwise reset `revealed` to 0 and replay the whole animation. Keyed by the
-// host's stable per-occurrence id so a fresh form (new conversation) still
-// animates while the same form never re-animates.
-const revealedOccurrences = new Set<string>();
-
-// Form occurrences whose surface_view already fired. Same remount caveat as
-// `revealedOccurrences`: the tab unmounts/remounts mid-stream, so dedupe the
-// exposure by the stable per-occurrence key instead of component lifetime.
+// Form occurrences whose surface_view already fired. The Questions tab unmounts
+// and remounts mid-stream (streaming assistant message → persisted copy), so
+// dedupe the exposure by the stable per-occurrence key instead of the
+// component lifetime.
 const viewedFormOccurrences = new Set<string>();
 
 // Once the form is actionable, the user has this long before we auto-continue
@@ -31,23 +27,42 @@ const viewedFormOccurrences = new Set<string>();
 // skipped) so generation never stalls waiting on a reply.
 const SKIP_COUNTDOWN_SECONDS = 10 * 60;
 const QUESTION_FORM_DRAFT_STORAGE_PREFIX = 'open-design:question-form-draft:';
+const QUESTION_FORM_STEP_STORAGE_PREFIX = 'open-design:question-form-step:';
 
 type QuestionFormAnswers = Record<string, string | string[]>;
 
+// Choice controls that resolve to exactly one value auto-advance on pick.
+// Multi-value (checkbox) and free-form (text/number/file/…) controls do not —
+// the user finishes and presses Next.
+function isSingleSelectType(type: string): boolean {
+  return (
+    type === 'radio' ||
+    type === 'select' ||
+    type === 'switch' ||
+    type === 'direction-cards'
+  );
+}
+
+function isAnswered(value: string | string[] | undefined): boolean {
+  if (Array.isArray(value)) return value.length > 0;
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
 interface Props {
-  // Owning project, carried on every questions_form event. The Questions tab
-  // host (FileWorkspace) always supplies it; it is optional only so bare
-  // unit-test renders stay valid — tracking is skipped when absent.
+  // Owning project, carried on every questions_form event and used as the
+  // upload target for reference files. The Questions tab host (FileWorkspace)
+  // always supplies it; it is optional only so bare unit-test renders stay
+  // valid — tracking and real uploads are skipped when absent.
   projectId?: string;
   form: QuestionForm | null;
-  // Stable id for this form occurrence. Lets the reveal survive a remount
-  // (see `revealedOccurrences`) without re-animating.
+  // Stable id for this form occurrence. Lets the step position + draft survive
+  // a remount without resetting.
   formKey?: string | null;
   // Whether the form is the active, unanswered one — it stays editable while
   // streaming and while the turn is busy, so it never flickers locked/unlocked.
   interactive: boolean;
-  // The turn is busy (streaming/queued); keep Continue/Skip disabled while the
-  // form itself stays editable.
+  // The turn is busy (streaming/queued); keep Continue/Skip/Next disabled while
+  // the form itself stays editable.
   submitDisabled?: boolean;
   submittedAnswers?: Record<string, string | string[]>;
   // The assistant turn is still streaming the form — keep Continue disabled
@@ -80,6 +95,28 @@ export function QuestionsPanel({
 
   const total = form?.questions.length ?? 0;
   const answered = submittedAnswers !== undefined;
+  // Paged (one-at-a-time) mode drives the active, unanswered form. An already
+  // answered/historical form renders every question at once for quick review.
+  const paged = !answered && total > 0;
+
+  // Current step (0-based) with sessionStorage persistence so a mid-stream
+  // remount resumes where the user was instead of snapping back to step 1.
+  const [step, setStep] = useState<number>(() => readQuestionFormStep(formKey) ?? 0);
+  const safeStep = total > 0 ? Math.min(step, total - 1) : 0;
+  const stepRef = useRef(safeStep);
+  useEffect(() => {
+    stepRef.current = safeStep;
+  }, [safeStep]);
+  // Pending auto-advance timer, cleared on manual navigation / unmount so a late
+  // fire can't skip a question the user is already past.
+  const advanceTimerRef = useRef<number | null>(null);
+  const clearAdvanceTimer = useCallback(() => {
+    if (advanceTimerRef.current !== null) {
+      window.clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = null;
+    }
+  }, []);
+  useEffect(() => () => clearAdvanceTimer(), [clearAdvanceTimer]);
 
   // Exposure of the active (unanswered) form — once per occurrence, surviving
   // the tab's unmount/remount cycle via the module-level set.
@@ -98,11 +135,19 @@ export function QuestionsPanel({
 
   useEffect(() => {
     setDraftAnswers(readQuestionFormDraft(formKey));
+    setStep(readQuestionFormStep(formKey) ?? 0);
   }, [formKey]);
 
   useEffect(() => {
-    if (answered) clearQuestionFormDraft(formKey);
+    if (answered) {
+      clearQuestionFormDraft(formKey);
+      clearQuestionFormStep(formKey);
+    }
   }, [answered, formKey]);
+
+  useEffect(() => {
+    if (!answered) writeQuestionFormStep(formKey, safeStep);
+  }, [answered, formKey, safeStep]);
 
   const updateDraftAnswers = useCallback(
     (answers: QuestionFormAnswers) => {
@@ -112,28 +157,73 @@ export function QuestionsPanel({
     [formKey],
   );
 
-  // Tracks taskType/brand chip picks. Other questions (text, checkbox, …)
-  // intentionally don't emit a click.
+  const advanceFrom = useCallback(
+    (from: number) => {
+      setStep((current) =>
+        current === from && total > 0 ? Math.min(current + 1, total - 1) : current,
+      );
+    },
+    [total],
+  );
+
+  // Tracks taskType/brand chip picks AND drives single-select auto-advance.
   const handleAnswerChange = useCallback(
     (questionId: string, value: string | string[]) => {
-      if (!form || !projectId || typeof value !== 'string' || value.length === 0) return;
-      const element =
-        questionId === 'taskType'
-          ? ('task_type_chip' as const)
-          : questionId === 'brand'
-            ? ('brand_bg_chip' as const)
-            : null;
-      if (!element) return;
-      trackQuestionsFormClick(analytics.track, {
-        page_name: 'chat_panel',
-        area: 'questions_form',
-        element,
-        chip_id: questionsFormTrackingId(value),
-        form_id: questionsFormTrackingId(form.id),
-        project_id: projectId,
-      });
+      // Analytics: only taskType/brand chips emit a click.
+      if (form && projectId && typeof value === 'string' && value.length > 0) {
+        const element =
+          questionId === 'taskType'
+            ? ('task_type_chip' as const)
+            : questionId === 'brand'
+              ? ('brand_bg_chip' as const)
+              : null;
+        if (element) {
+          trackQuestionsFormClick(analytics.track, {
+            page_name: 'chat_panel',
+            area: 'questions_form',
+            element,
+            chip_id: questionsFormTrackingId(value),
+            form_id: questionsFormTrackingId(form.id),
+            project_id: projectId,
+          });
+        }
+      }
+      // Auto-advance: picking a single-select answer moves to the next step.
+      const current = form?.questions[stepRef.current];
+      const lastIndex = (form?.questions.length ?? 0) - 1;
+      if (
+        current &&
+        current.id === questionId &&
+        isSingleSelectType(current.type) &&
+        typeof value === 'string' &&
+        value.trim().length > 0 &&
+        stepRef.current < lastIndex
+      ) {
+        clearAdvanceTimer();
+        const from = stepRef.current;
+        advanceTimerRef.current = window.setTimeout(() => {
+          advanceTimerRef.current = null;
+          advanceFrom(from);
+        }, AUTO_ADVANCE_MS);
+      }
     },
-    [analytics.track, form, projectId],
+    [analytics.track, form, projectId, advanceFrom, clearAdvanceTimer],
+  );
+
+  // Real reference uploads. Files land in the project's `references/` folder and
+  // the returned project-relative paths become the answer, so the agent Reads
+  // them on its next turn. Without a project we leave the uploader unwired and
+  // the field degrades to recording file names only.
+  const handleUploadReferences = useCallback(
+    async (files: File[]): Promise<UploadedFileRef[]> => {
+      if (!projectId || files.length === 0) return [];
+      const result = await uploadProjectFiles(projectId, files, 'references');
+      return result.uploaded.map((attachment) => ({
+        path: attachment.path,
+        name: attachment.name,
+      }));
+    },
+    [projectId],
   );
 
   // The single submit chokepoint — Continue, Skip and the countdown all land
@@ -142,12 +232,10 @@ export function QuestionsPanel({
     (text: string, answers: QuestionFormAnswers) => {
       const source = submitSourceRef.current;
       submitSourceRef.current = 'continue';
+      clearAdvanceTimer();
       if (form && projectId) {
-        const total = form.questions.length;
-        const answeredCount = form.questions.filter((q) => {
-          const v = answers[q.id];
-          return Array.isArray(v) ? v.length > 0 : typeof v === 'string' && v.trim().length > 0;
-        }).length;
+        const totalQuestions = form.questions.length;
+        const answeredCount = form.questions.filter((q) => isAnswered(answers[q.id])).length;
         trackQuestionsFormClick(analytics.track, {
           page_name: 'chat_panel',
           area: 'questions_form',
@@ -160,59 +248,72 @@ export function QuestionsPanel({
                   | 'countdown',
               }),
           answered_count: answeredCount,
-          skipped_count: total - answeredCount,
+          skipped_count: totalQuestions - answeredCount,
           form_id: questionsFormTrackingId(form.id),
           project_id: projectId,
         });
       }
       clearQuestionFormDraft(formKey);
+      clearQuestionFormStep(formKey);
       setDraftAnswers(undefined);
       onSubmit(text);
     },
-    [analytics.track, form, formKey, onSubmit, projectId],
-  );
-  // If this occurrence already finished its reveal in a prior mount, show it in
-  // full immediately rather than replaying the animation on remount.
-  const [revealed, setRevealed] = useState(() =>
-    formKey && revealedOccurrences.has(formKey) ? total : 0,
+    [analytics.track, clearAdvanceTimer, form, formKey, onSubmit, projectId],
   );
 
-  // Tick the visible question count up to the total, one at a time. This runs
-  // regardless of whether the questions arrived incrementally or in one burst,
-  // so the build-up is always visible. An already-answered (historical) form
-  // shows everything at once — no reason to re-animate something the user sent.
-  useEffect(() => {
-    if (answered) {
-      setRevealed(total);
-      return;
-    }
-    if (revealed >= total) {
-      // Reveal finished — remember it so a remount of this same occurrence
-      // shows the form in full instead of animating again.
-      if (formKey && total > 0) revealedOccurrences.add(formKey);
-      return;
-    }
-    const id = window.setTimeout(
-      () => setRevealed((n) => Math.min(n + 1, total)),
-      REVEAL_INTERVAL_MS,
-    );
-    return () => window.clearTimeout(id);
-  }, [answered, total, revealed, formKey]);
+  // Still producing: the turn is streaming the form in.
+  const building = generating;
 
-  const fullyRevealed = revealed >= total;
-  const visibleCount = answered ? total : Math.min(revealed, total);
-  const visibleForm = form
-    ? { ...form, questions: form.questions.slice(0, visibleCount) }
-    : null;
-  // Still producing: the turn is streaming, OR we're mid reveal animation.
-  const building = generating || (!answered && !fullyRevealed);
+  const currentQuestion = form?.questions[safeStep];
+  const currentValue = currentQuestion ? draftAnswers?.[currentQuestion.id] : undefined;
+  const currentRequiredUnmet =
+    currentQuestion?.required === true && !isAnswered(currentValue);
+  const isLastStep = safeStep >= total - 1;
 
-  // Submission needs the form present, active, fully revealed, and not blocked
-  // by a busy/streaming turn. Required-field readiness is tracked separately by
+  // Submission needs the form present, active, and not blocked by a
+  // busy/streaming turn. Required-field readiness is tracked separately by
   // `ready` (from QuestionForm) and gates Continue via `canContinue`.
   const canSubmit = !!form && interactive && !building && !submitDisabled;
-  const canContinue = canSubmit && ready;
+  // Continue submits — only from the last step, and only once every required
+  // field is satisfied.
+  const canContinue = canSubmit && ready && isLastStep;
   const canSkip = canSubmit;
+  // Next advances; blocked while a required current step is unanswered.
+  const canAdvance = paged && canSubmit && !isLastStep && !currentRequiredUnmet;
+  const canBack = paged && !building && safeStep > 0;
+
+  const goNext = useCallback(() => {
+    clearAdvanceTimer();
+    setStep((current) => (total > 0 ? Math.min(current + 1, total - 1) : 0));
+  }, [clearAdvanceTimer, total]);
+
+  const goBack = useCallback(() => {
+    clearAdvanceTimer();
+    setStep((current) => Math.max(0, current - 1));
+  }, [clearAdvanceTimer]);
+
+  // Enter advances (or submits on the last step). Newlines in a textarea are
+  // left to the textarea itself.
+  const handleBodyKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLDivElement>) => {
+      if (event.key !== 'Enter' || event.shiftKey) return;
+      const target = event.target as HTMLElement;
+      if (target.tagName === 'TEXTAREA') return;
+      if (isLastStep) {
+        if (canContinue) {
+          event.preventDefault();
+          submitSourceRef.current = 'continue';
+          formRef.current?.submit();
+        }
+        return;
+      }
+      if (canAdvance) {
+        event.preventDefault();
+        goNext();
+      }
+    },
+    [canAdvance, canContinue, goNext, isLastStep],
+  );
 
   // Auto-skip countdown. It only runs while the form is actionable; pausing
   // (busy turn, re-stream) resets it so we never auto-submit a half-ready form.
@@ -247,24 +348,64 @@ export function QuestionsPanel({
   }, [canSubmit, ready, remaining]);
 
   const countdown = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
+  const progressPct = total > 0 ? ((safeStep + 1) / total) * 100 : 0;
 
   return (
     <div className="questions-panel" data-testid="questions-panel">
       <div className="questions-panel-body">
-        {visibleForm ? (
+        {form ? (
           <>
-            <QuestionFormView
-              ref={formRef}
-              form={visibleForm}
-              interactive={interactive}
-              submittedAnswers={submittedAnswers}
-              draftAnswers={draftAnswers}
-              hideInternalSubmit
-              onReadyChange={setReady}
-              onDraftChange={updateDraftAnswers}
-              onAnswerChange={handleAnswerChange}
-              onSubmit={(text, answers) => submitAndClearDraft(text, answers)}
-            />
+            {paged ? (
+              <div className="questions-progress">
+                <div className="questions-progress-track" aria-hidden>
+                  <div
+                    className="questions-progress-fill"
+                    style={{ width: `${progressPct}%` }}
+                  />
+                </div>
+                <span className="questions-progress-label">
+                  {t('questions.stepOf', { current: safeStep + 1, total })}
+                </span>
+              </div>
+            ) : null}
+            <div className="questions-step" onKeyDown={handleBodyKeyDown}>
+              <QuestionFormView
+                ref={formRef}
+                form={form}
+                interactive={interactive}
+                submittedAnswers={submittedAnswers}
+                draftAnswers={draftAnswers}
+                hideInternalSubmit
+                visibleQuestionId={paged ? currentQuestion?.id ?? null : null}
+                onUploadFiles={projectId ? handleUploadReferences : undefined}
+                onReadyChange={setReady}
+                onDraftChange={updateDraftAnswers}
+                onAnswerChange={handleAnswerChange}
+                onSubmit={(text, answers) => submitAndClearDraft(text, answers)}
+              />
+            </div>
+            {paged ? (
+              <div className="questions-step-nav">
+                <button
+                  type="button"
+                  className="questions-step-back"
+                  disabled={!canBack}
+                  onClick={goBack}
+                >
+                  {t('questions.back')}
+                </button>
+                {!isLastStep ? (
+                  <button
+                    type="button"
+                    className="questions-step-next"
+                    disabled={!canAdvance}
+                    onClick={goNext}
+                  >
+                    {t('questions.next')}
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
             {building ? (
               <div className="questions-panel-typing" aria-hidden>
                 <span className="questions-panel-dot" />
@@ -360,5 +501,42 @@ function clearQuestionFormDraft(formKey: string | null | undefined): void {
     window.sessionStorage.removeItem(key);
   } catch {
     // Ignore storage failures; the submitted answer message is authoritative.
+  }
+}
+
+function questionFormStepStorageKey(formKey: string | null | undefined): string | null {
+  return formKey ? `${QUESTION_FORM_STEP_STORAGE_PREFIX}${formKey}` : null;
+}
+
+function readQuestionFormStep(formKey: string | null | undefined): number | undefined {
+  const key = questionFormStepStorageKey(formKey);
+  if (!key || typeof window === 'undefined') return undefined;
+  try {
+    const raw = window.sessionStorage.getItem(key);
+    if (!raw) return undefined;
+    const parsed = Number.parseInt(raw, 10);
+    return Number.isInteger(parsed) && parsed >= 0 ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function writeQuestionFormStep(formKey: string | null | undefined, step: number): void {
+  const key = questionFormStepStorageKey(formKey);
+  if (!key || typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(key, String(step));
+  } catch {
+    // Non-fatal — the step just won't survive a remount.
+  }
+}
+
+function clearQuestionFormStep(formKey: string | null | undefined): void {
+  const key = questionFormStepStorageKey(formKey);
+  if (!key || typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.removeItem(key);
+  } catch {
+    // Ignore storage failures.
   }
 }

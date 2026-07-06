@@ -5176,6 +5176,26 @@ export function SettingsDialog({
                   <p className="hint">{t('settings.visionModelHint')}</p>
                 </label>
               ) : null}
+              {/* Planning model: the opening turn (brief + direction) routes
+                  here so a stronger reasoning model can set direction while a
+                  cheaper/faster model handles later build turns. Custom
+                  Anthropic endpoints only. */}
+              {apiProtocol === 'anthropic'
+              && !!cfg.baseUrl
+              && cfg.baseUrl !== 'https://api.anthropic.com' ? (
+                <label className="field">
+                  <span className="field-label">{t('settings.planningModel')}</span>
+                  <input
+                    type="text"
+                    placeholder="glm-4.6"
+                    value={cfg.planningModel ?? ''}
+                    onChange={(e) =>
+                      setCfg((c) => ({ ...c, planningModel: e.target.value }))
+                    }
+                  />
+                  <p className="hint">{t('settings.planningModelHint')}</p>
+                </label>
+              ) : null}
               <ByokModelField
                 customActive={apiModelCustomActive}
                 customInputRef={customModelInputRef}

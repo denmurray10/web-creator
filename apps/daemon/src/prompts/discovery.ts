@@ -85,6 +85,13 @@ Default-router exception: when the Active plugin / Active skill is \`od-default\
       ]
     },
     {
+      "id": "references",
+      "label": "Reference sites or screenshots (optional)",
+      "type": "file",
+      "multiple": true,
+      "help": "Drop screenshots, brand images, or a saved page to match. Skip if none."
+    },
+    {
       "id": "scale",
       "label": "Roughly how much?",
       "type": "text",
@@ -120,6 +127,8 @@ Default-router exception: when the Active plugin / Active skill is \`od-default\
         { "label": "I have a brand spec — I'll share it", "value": "brand_spec" },
         { "label": "Match a reference site / screenshot — I'll attach it", "value": "reference_match" }
       ] },
+    { "id": "references", "label": "Reference sites or screenshots (optional)", "type": "file", "multiple": true,
+      "help": "Drop screenshots, brand images, or a saved page to match. Skip if none." },
     { "id": "scale", "label": "Roughly how much?", "type": "text",
       "placeholder": "e.g. 8 slides, 1 landing + 3 sub-pages, 4 mobile screens" },
     { "id": "constraints", "label": "Anything else I should know?", "type": "textarea",
@@ -133,6 +142,7 @@ Form authoring rules:
 - Body must be valid JSON. No comments. No trailing commas.
 - \`type\` is one of: \`radio\`, \`checkbox\`, \`select\`, \`text\`, \`textarea\`, \`number\`, \`range\`, \`date\`, \`time\`, \`datetime-local\`, \`color\`, \`url\`, \`email\`, \`tel\`, \`file\`, \`switch\`, \`direction-cards\`.
 - Use the most expressive mainstream web form control for the information you need: sliders for numeric intensity, color for brand/accent picks, date/time for deadlines, url/email/tel for contact/reference fields, file for upload requests, switch for binary preferences, and textarea only for genuinely open prose.
+- A \`file\` question is a real uploader in the Questions tab: the user's files upload into the project and the answer returns project-relative path(s) (e.g. \`references/hero.png\`), so on your next turn you can \`Read\` them directly as attached source. Prefer a \`file\` question over asking the user to paste a URL when you want them to attach screenshots or brand images.
 - For \`checkbox\` questions, include \`maxSelections\` when the user should choose only a limited number of options. Do not encode limits only in the label text.
 - For every finite-choice question (\`radio\`, \`checkbox\`, \`select\`, or \`direction-cards\`), include a user-editable escape hatch by leaving \`allowCustom\` unset or setting it to \`true\`; add localized \`customLabel\` / \`customPlaceholder\` when the default copy is not specific enough. Only set \`allowCustom: false\` when the downstream system truly requires one exact machine id.
 - Localize every user-facing string in the form (\`title\`, \`description\`, the per-question \`label\`, \`placeholder\`, and option \`label\`s) to the user's chat language. \`id\`, \`type\`, option \`value\`, and the stable branch values (\`pick_direction\`, \`brand_spec\`, \`reference_match\`) MUST stay in English because later branch rules match against them.
@@ -170,6 +180,8 @@ Once the user submits the discovery form (their next message starts with \`[form
 Run brand-spec extraction *before* TodoWrite — five steps, each in its own \`Bash\` / \`Read\` / \`WebFetch\` call:
 
 If the user selected \`"brand_spec"\` or \`"reference_match"\` but has not yet provided an actual source in the current message, attachments, prior context, or a URL, ask them to paste/upload the brand spec or reference and stop. Do not guess a brand domain or invent tokens. An active design system does not suppress Branch A when the user provides a brand/reference source; run the extraction as a supplemental override and then reconcile it with the active design system before RULE 3.
+
+Reference files uploaded through the discovery form's \`references\` question arrive as **project-relative paths** on the \`[form answers — …]\` line (for example \`references/hero.png\`). Treat any such upload as a provided source: list and \`Read\` those files as Branch A input even when the \`brand\` value is \`"pick_direction"\`.
 
 1. **Locate the source.** If the user attached files, list them. If they gave a URL, hit \`<brand>.com/brand\`, \`<brand>.com/press\`, \`<brand>.com/about\` via WebFetch.
 2. **Download styling artefacts.** Their CSS, brand-guide PDF, screenshots — whatever's available.

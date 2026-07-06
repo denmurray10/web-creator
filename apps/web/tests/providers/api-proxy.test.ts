@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { historyWithApiAttachmentContext } from '../../src/api-attachment-context';
-import { buildProxyMessages, streamProxyEndpoint } from '../../src/providers/api-proxy';
+import {
+  buildProxyMessages,
+  isOpeningTurn,
+  resolveProxyModel,
+  streamProxyEndpoint,
+} from '../../src/providers/api-proxy';
 import type { AppConfig, ChatMessage } from '../../src/types';
 
 describe('buildProxyMessages', () => {
@@ -470,6 +475,78 @@ describe('streamProxyEndpoint vision-model routing', () => {
     expect(body.model).toBe('glm-4.6v');
     expect(body).not.toHaveProperty('thinking');
     expect(body).not.toHaveProperty('reasoningEffort');
+  });
+
+  it('routes the opening turn to the planning model', async () => {
+    const body = await postedBody({ planningModel: 'glm-4.6' }, [textOnly]);
+    expect(body.model).toBe('glm-4.6');
+  });
+
+  it('falls back to the chat model once an assistant reply exists', async () => {
+    const later: ChatMessage[] = [
+      textOnly,
+      { id: 'a', role: 'assistant', content: 'ok', createdAt: 2 },
+      { id: 'u2', role: 'user', content: 'more', createdAt: 3 },
+    ];
+    const body = await postedBody({ planningModel: 'glm-4.6' }, later);
+    expect(body.model).toBe('glm-5.2');
+  });
+
+  it('lets vision win over planning on an image-bearing opening turn', async () => {
+    const body = await postedBody(
+      { planningModel: 'glm-4.6', visionModel: 'glm-4.6v' },
+      [withImage],
+    );
+    expect(body.model).toBe('glm-4.6v');
+  });
+});
+
+describe('resolveProxyModel', () => {
+  const base = {
+    apiKey: 'k',
+    baseUrl: 'https://api.z.ai/api/anthropic',
+    model: 'chat',
+  } as AppConfig;
+
+  it('routes the opening turn to the planning model when one is set', () => {
+    expect(
+      resolveProxyModel({ ...base, planningModel: 'plan' }, { useVision: false, isOpeningTurn: true }),
+    ).toBe('plan');
+  });
+
+  it('uses the chat model on later turns', () => {
+    expect(
+      resolveProxyModel({ ...base, planningModel: 'plan' }, { useVision: false, isOpeningTurn: false }),
+    ).toBe('chat');
+  });
+
+  it('is a no-op when no planning model is configured (existing configs unchanged)', () => {
+    expect(resolveProxyModel(base, { useVision: false, isOpeningTurn: true })).toBe('chat');
+  });
+
+  it('lets vision win over planning', () => {
+    expect(
+      resolveProxyModel(
+        { ...base, planningModel: 'plan', visionModel: 'vis' },
+        { useVision: true, isOpeningTurn: true },
+      ),
+    ).toBe('vis');
+  });
+});
+
+describe('isOpeningTurn', () => {
+  it('is true before any assistant reply', () => {
+    expect(isOpeningTurn([])).toBe(true);
+    expect(isOpeningTurn([{ id: 'u', role: 'user', content: 'hi', createdAt: 1 }])).toBe(true);
+  });
+
+  it('is false once an assistant reply exists', () => {
+    expect(
+      isOpeningTurn([
+        { id: 'u', role: 'user', content: 'hi', createdAt: 1 },
+        { id: 'a', role: 'assistant', content: 'yo', createdAt: 2 },
+      ]),
+    ).toBe(false);
   });
 });
 

@@ -1367,6 +1367,228 @@
   cursor: default;
 }
 
+/* Typeform-style paged brief — one question at a time. The progress bar sits
+   above the single question; Back/Next drive navigation; the footer keeps
+   Skip + Continue. */
+.questions-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 2px 0;
+}
+.questions-progress-track {
+  flex: 1;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  overflow: hidden;
+}
+.questions-progress-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  transition: width 260ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.questions-progress-label {
+  flex-shrink: 0;
+  font-family: ui-monospace, 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+}
+/* The single current question gets room to breathe and a per-step slide-in. */
+.questions-step {
+  display: flex;
+  flex-direction: column;
+}
+.questions-panel-body .questions-step .qf-field {
+  animation: qf-step-in 280ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+@keyframes qf-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+/* Paged questions read as a hero prompt with large, stacked, tappable choices
+   instead of a dense wrapped row. */
+.questions-step .qf-label {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+.questions-step .qf-help {
+  font-size: 12px;
+}
+.questions-step .qf-options {
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+.questions-step .qf-chip {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  font-size: 14px;
+}
+.questions-step .qf-chip-copy {
+  gap: 3px;
+}
+.questions-step-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+.questions-step-back,
+.questions-step-next {
+  padding: 8px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition:
+    background 140ms var(--ease-out),
+    border-color 140ms var(--ease-out),
+    opacity 140ms var(--ease-out);
+}
+.questions-step-back {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.questions-step-back:hover:not(:disabled) {
+  border-color: var(--text-muted);
+  color: var(--text);
+}
+.questions-step-next {
+  margin-left: auto;
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+}
+.questions-step-next:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 16%, var(--bg-panel));
+}
+.questions-step-back:disabled,
+.questions-step-next:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+@media (prefers-reduced-motion: reduce) {
+  .questions-panel-body .questions-step .qf-field {
+    animation: none;
+  }
+  .questions-progress-fill {
+    transition: none;
+  }
+}
+
+/* Reference upload — a real dropzone wired to the project's file store. Used by
+   `file` questions in the paged brief (see FileField in QuestionForm.tsx). */
+.qf-dropzone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px 14px;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    border-color 140ms var(--ease-out),
+    background 140ms var(--ease-out),
+    color 140ms var(--ease-out);
+}
+.qf-dropzone:hover,
+.qf-dropzone:focus-visible {
+  border-color: var(--accent);
+  color: var(--text);
+  outline: none;
+}
+.qf-dropzone-over {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+}
+.qf-dropzone-locked {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.qf-dropzone-icon {
+  font-size: 15px;
+  line-height: 1;
+}
+.qf-file-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.qf-file-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.qf-file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 6px 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--bg-panel);
+  font-size: 12px;
+  color: var(--text);
+}
+.qf-file-chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 220px;
+}
+.qf-file-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 120ms var(--ease-out), color 120ms var(--ease-out);
+}
+.qf-file-remove:hover {
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+}
+.qf-file-error {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--danger, #d64545);
+}
+
 /* Design-system preview modal */
 .ds-modal-backdrop {
   position: fixed;

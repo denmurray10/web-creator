@@ -55,7 +55,10 @@ export async function streamProxyEndpoint(
     // vision requests — the vision model is a different model with unknown
     // reasoning support.
     const useVision = shouldUseVisionModel(endpoint, cfg, messages);
-    const model = useVision ? cfg.visionModel!.trim() : cfg.model;
+    const model = resolveProxyModel(cfg, {
+      useVision,
+      isOpeningTurn: isOpeningTurn(history),
+    });
     const resp = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -186,6 +189,40 @@ function shouldUseVisionModel(
   if (!cfg.visionModel || !cfg.visionModel.trim()) return false;
   if (!cfg.baseUrl || cfg.baseUrl === 'https://api.anthropic.com') return false;
   return messagesContainImage(messages);
+}
+
+/**
+ * True on the opening turn of a conversation — the high-leverage turn that
+ * reads the brief and sets the design direction, before any assistant reply
+ * exists. This is the one stage signal the stateless proxy can read cleanly
+ * (unlike a mid-run pipeline gate), which is what makes opt-in planning-model
+ * routing honest rather than a fragile guess.
+ */
+export function isOpeningTurn(history: ChatMessage[]): boolean {
+  return !history.some((m) => m.role === 'assistant');
+}
+
+/**
+ * Pick the model for a proxy request. Precedence:
+ *  1. Vision — an image-bearing request uses the vision model (multimodal split).
+ *  2. Planning — the opening turn uses the optional planning model, so a
+ *     stronger reasoning model can set the design direction while a cheaper/
+ *     faster model handles the later build turns.
+ *  3. Otherwise the chat model.
+ * Both overrides are opt-in: an unset planning/vision model falls through to
+ * `cfg.model`, so existing configs behave exactly as before.
+ */
+export function resolveProxyModel(
+  cfg: AppConfig,
+  opts: { useVision: boolean; isOpeningTurn: boolean },
+): string {
+  if (opts.useVision && cfg.visionModel && cfg.visionModel.trim()) {
+    return cfg.visionModel.trim();
+  }
+  if (opts.isOpeningTurn && cfg.planningModel && cfg.planningModel.trim()) {
+    return cfg.planningModel.trim();
+  }
+  return cfg.model;
 }
 
 /**

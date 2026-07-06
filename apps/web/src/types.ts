@@ -435,6 +435,14 @@ export interface AppConfig {
   // using the same base URL and key — so e.g. z.ai GLM-4.6V can analyse
   // images while GLM 5.2 keeps doing generation. Empty = use the chat model.
   visionModel?: string;
+  // BYOK planning model for Anthropic-compatible endpoints. When set, the
+  // OPENING turn of a conversation — the high-leverage turn that reads the
+  // brief and locks the design direction — is routed to THIS model (same base
+  // URL and key), while every later build turn uses the chat model. Lets a
+  // stronger reasoning model set direction while a cheaper/faster model does
+  // the bulk generation. Vision wins over planning on an image-bearing opening
+  // turn. Empty = use the chat model for every turn (no change).
+  planningModel?: string;
   // Optional Codex-style animated companion. Older configs that pre-date
   // the feature land at `undefined`, which the loader normalizes to a
   // safe default (un-adopted, hidden until the user opts in).

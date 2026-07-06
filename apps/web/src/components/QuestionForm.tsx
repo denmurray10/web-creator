@@ -1,7 +1,14 @@
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { useT } from '../i18n';
 import type { DirectionCard, FormOption, QuestionForm } from '../artifacts/question-form';
 import { formatFormAnswers, formOptionValueForLabel } from '../artifacts/question-form';
+
+// A reference file uploaded from within the form. `path` is project-relative
+// (what the agent Reads on its next turn); `name` is the display label.
+export interface UploadedFileRef {
+  path: string;
+  name: string;
+}
 
 interface Props {
   form: QuestionForm;
@@ -16,6 +23,16 @@ interface Props {
   // When the form lives in the Questions tab the Continue button owns the
   // submit, so hide the form's own footer button and report ready-state out.
   hideInternalSubmit?: boolean;
+  // Paged (Typeform) mode: render ONLY the question with this id. The full
+  // answers map, required-field gating, and submit still iterate every
+  // question — this narrows the *rendered* field only. Null/undefined renders
+  // every question (the classic stacked layout).
+  visibleQuestionId?: string | null;
+  // Real reference uploads. When provided, a `type: "file"` question uploads
+  // the picked files (into the project folder) and stores the returned
+  // project-relative paths as its answer, so the agent can Read them. When
+  // omitted, `file` questions fall back to recording file names only.
+  onUploadFiles?: (files: File[]) => Promise<UploadedFileRef[]>;
   draftAnswers?: Record<string, string | string[]>;
   onReadyChange?: (ready: boolean) => void;
   onDraftChange?: (answers: Record<string, string | string[]>) => void;
@@ -39,6 +56,8 @@ export const QuestionFormView = forwardRef<QuestionFormHandle, Props>(function Q
     interactive,
     submittedAnswers,
     hideInternalSubmit = false,
+    visibleQuestionId = null,
+    onUploadFiles,
     draftAnswers,
     onReadyChange,
     onDraftChange,
@@ -157,7 +176,9 @@ export const QuestionFormView = forwardRef<QuestionFormHandle, Props>(function Q
         {locked ? <span className="question-form-pill">{t('qf.answered')}</span> : null}
       </div>
       <div className="question-form-body">
-        {form.questions.map((q) => {
+        {form.questions
+          .filter((q) => visibleQuestionId == null || q.id === visibleQuestionId)
+          .map((q) => {
           const value = currentAnswers[q.id];
           return (
             <div key={q.id} className="qf-field">
@@ -333,21 +354,13 @@ export const QuestionFormView = forwardRef<QuestionFormHandle, Props>(function Q
                 />
               ) : null}
               {q.type === 'file' ? (
-                <div className="qf-file-wrap">
-                  <input
-                    type="file"
-                    className="qf-file"
-                    multiple={q.multiple}
-                    disabled={locked}
-                    onChange={(e) => {
-                      const names = Array.from(e.target.files ?? []).map((file) => file.name);
-                      update(q.id, q.multiple ? names : names[0] ?? '');
-                    }}
-                  />
-                  {fileValueLabel(value) ? (
-                    <div className="qf-file-summary">{fileValueLabel(value)}</div>
-                  ) : null}
-                </div>
+                <FileField
+                  question={q}
+                  value={value}
+                  locked={locked}
+                  onUploadFiles={onUploadFiles}
+                  onChange={(next) => update(q.id, next)}
+                />
               ) : null}
               {q.type === 'switch' ? (
                 <label className="qf-switch">
@@ -432,6 +445,172 @@ function OptionCopy({ option }: { option: FormOption }) {
       {option.description ? <span className="qf-chip-desc">{option.description}</span> : null}
     </span>
   );
+}
+
+/**
+ * `file` question renderer. With `onUploadFiles` wired (Questions tab) it is a
+ * real dropzone: picked/dropped files upload into the project and the returned
+ * project-relative paths become the answer (an array when `multiple`), so the
+ * agent can Read them. Without an uploader (inline chat / unit tests) it falls
+ * back to the classic native picker that records file names only.
+ */
+function FileField({
+  question,
+  value,
+  locked,
+  onUploadFiles,
+  onChange,
+}: {
+  question: QuestionForm['questions'][number];
+  value: string | string[] | undefined;
+  locked: boolean;
+  onUploadFiles?: (files: File[]) => Promise<UploadedFileRef[]>;
+  onChange: (value: string | string[]) => void;
+}) {
+  const t = useT();
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const files = filesFromValue(value);
+
+  async function ingest(picked: File[]) {
+    if (locked || uploading || !onUploadFiles || picked.length === 0) return;
+    setUploading(true);
+    setError(null);
+    try {
+      const uploaded = await onUploadFiles(picked);
+      const paths = uploaded.map((entry) => entry.path).filter(Boolean);
+      if (paths.length === 0) {
+        setError(t('qf.uploadFailed'));
+        return;
+      }
+      if (question.multiple) {
+        const next = [...files];
+        for (const path of paths) if (!next.includes(path)) next.push(path);
+        onChange(next);
+      } else {
+        onChange(paths[0] ?? '');
+      }
+    } catch {
+      setError(t('qf.uploadFailed'));
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function removeFile(path: string) {
+    if (locked) return;
+    onChange(question.multiple ? files.filter((entry) => entry !== path) : '');
+  }
+
+  // Name-only fallback: no uploader wired (inline chat / tests). Preserve the
+  // classic native picker + summary line so nothing regresses off the tab.
+  if (!onUploadFiles) {
+    return (
+      <div className="qf-file-wrap">
+        <input
+          type="file"
+          className="qf-file"
+          multiple={question.multiple}
+          disabled={locked}
+          onChange={(e) => {
+            const names = Array.from(e.target.files ?? []).map((file) => file.name);
+            onChange(question.multiple ? names : names[0] ?? '');
+          }}
+        />
+        {fileValueLabel(value) ? (
+          <div className="qf-file-summary">{fileValueLabel(value)}</div>
+        ) : null}
+      </div>
+    );
+  }
+
+  return (
+    <div className="qf-file-wrap">
+      <div
+        className={`qf-dropzone${dragOver ? ' qf-dropzone-over' : ''}${locked ? ' qf-dropzone-locked' : ''}`}
+        role="button"
+        tabIndex={locked ? -1 : 0}
+        onClick={() => {
+          if (!locked && !uploading) inputRef.current?.click();
+        }}
+        onKeyDown={(e) => {
+          if (locked || uploading) return;
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            inputRef.current?.click();
+          }
+        }}
+        onDragOver={(e) => {
+          if (locked) return;
+          e.preventDefault();
+          setDragOver(true);
+        }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={(e) => {
+          if (locked) return;
+          e.preventDefault();
+          setDragOver(false);
+          void ingest(Array.from(e.dataTransfer.files ?? []));
+        }}
+      >
+        <span className="qf-dropzone-icon" aria-hidden>
+          ⬆
+        </span>
+        <span className="qf-dropzone-label">
+          {uploading ? t('qf.uploading') : t('qf.uploadCta')}
+        </span>
+      </div>
+      <input
+        ref={inputRef}
+        type="file"
+        className="qf-file-hidden"
+        multiple={question.multiple}
+        disabled={locked || uploading}
+        onChange={(e) => {
+          void ingest(Array.from(e.target.files ?? []));
+          e.target.value = '';
+        }}
+      />
+      {files.length > 0 ? (
+        <ul className="qf-file-list">
+          {files.map((path) => (
+            <li key={path} className="qf-file-chip">
+              <span className="qf-file-chip-name" title={path}>
+                {lastPathSegment(path)}
+              </span>
+              {!locked ? (
+                <button
+                  type="button"
+                  className="qf-file-remove"
+                  aria-label={t('qf.uploadRemove')}
+                  onClick={() => removeFile(path)}
+                >
+                  ×
+                </button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {error ? (
+        <div className="qf-file-error" role="alert">
+          {error}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function filesFromValue(value: string | string[] | undefined): string[] {
+  if (Array.isArray(value)) return value.filter(Boolean);
+  return typeof value === 'string' && value.trim().length > 0 ? [value] : [];
+}
+
+function lastPathSegment(path: string): string {
+  const parts = path.split(/[/\\]/).filter(Boolean);
+  return parts[parts.length - 1] ?? path;
 }
 
 function CustomChoiceInput({
@@ -634,7 +813,9 @@ export function parseSubmittedAnswers(
     if (!id) continue;
     const q = form.questions.find((x) => x.id === id);
     if (!q) continue;
-    if (q.type === 'checkbox') {
+    // Checkbox answers — and multi-file uploads — serialize as a comma-joined
+    // list, so both rehydrate to an array when we re-render an answered form.
+    if (q.type === 'checkbox' || (q.type === 'file' && q.multiple)) {
       answers[id] = value
         .split(',')
         .map((s) => s.trim())

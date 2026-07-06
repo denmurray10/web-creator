@@ -90,6 +90,7 @@ Build rules:
 
 - Follow the existing project framework and design system first.
 - Use explicit design tokens for the visual roles this interface needs. Derive their values for this brief; do not reuse palette, font, radius, shadow, or motion values from examples or previous runs.
+- Assemble from the `ui-atoms` craft inventory (injected above): drop in one consistent button, field, card, nav, and table system bound to the tokens above, and reuse it across every section rather than hand-writing a new variant per section. Give every interactive atom its full state set. This is what keeps the page looking built by one hand.
 - Prefer real product, brand, or subject matter signals over abstract filler.
 - Reject generic or repeated treatments when they are not supported by the brief, product domain, content, or reference evidence.
 - Do not place cards inside cards.

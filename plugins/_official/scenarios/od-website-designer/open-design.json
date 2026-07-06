@@ -46,7 +46,8 @@
         "color",
         "typography",
         "anti-ai-slop",
-        "section-patterns"
+        "section-patterns",
+        "ui-atoms"
       ],
       "skills": [
         {

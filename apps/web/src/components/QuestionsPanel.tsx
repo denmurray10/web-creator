@@ -71,6 +71,8 @@ interface Props {
   onSubmit: (text: string) => void;
 }
 
+// Renders the discovery brief one question at a time (Typeform-style) with
+// Back/Next, progress, auto-advance, and a real reference-upload step.
 export function QuestionsPanel({
   projectId,
   form,

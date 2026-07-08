@@ -130,6 +130,14 @@ export interface RegisterPluginRoutesDeps {
     resolvePluginSnapshot: (args: unknown) => unknown;
     MissingInputError: new (...args: unknown[]) => MissingInputErrorLike;
     pluginPromptBlock: (snap: AppliedPluginSnapshotLike) => string;
+    // Resolves the snapshot's plugin-local SKILL.md + assembled craft so
+    // API/BYOK-mode prompt composition (which runs in the web, not the
+    // daemon) can inject the same scenario context daemon runs get.
+    resolveSnapshotPromptContext?: (snap: AppliedPluginSnapshotLike) => Promise<{
+      skill: { name: string; body: string } | null;
+      craftSections: string[];
+      craftBody: string | null;
+    }>;
     listSkillPluginCandidates: (db: SqliteDbLike, projectId: string, includeDismissed?: boolean) => InstalledPluginLike[];
     dismissSkillPluginCandidate: (db: SqliteDbLike, projectId: string, candidateId: string) => InstalledPluginLike | null;
     generateSkillPluginDraft: (db: SqliteDbLike, projectRoot: string, projectId: string, candidateId: string) => Promise<unknown>;
@@ -269,7 +277,33 @@ export function registerPluginRoutes(app: Express, deps: RegisterPluginRoutesDep
   app.post('/api/plugins/:id/trust', async (req, res) => helpers.handlePluginTrust(req, res));
   app.get('/api/plugins/stats', async (_req, res) => helpers.handlePluginStats(res));
   app.get('/api/applied-plugins/:snapshotId', (req, res) => { try { const snap = plugins.getSnapshot(db, req.params.snapshotId); if (!snap) return res.status(404).json({ error: 'snapshot not found' }); res.json(snap); } catch (err) { res.status(500).json({ error: String(err) }); } });
-  app.get('/api/applied-plugins/:snapshotId/canon', (req, res) => { try { const snap = plugins.getSnapshot(db, req.params.snapshotId); if (!snap) return res.status(404).json({ error: 'snapshot not found' }); const block = plugins.pluginPromptBlock(snap); const accepts = String(req.headers.accept ?? '').toLowerCase(); if (accepts.includes('text/plain')) { res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.send(block); return; } res.json({ snapshotId: snap.snapshotId, pluginId: snap.pluginId, block }); } catch (err) { res.status(500).json({ error: String(err) }); } });
+  app.get('/api/applied-plugins/:snapshotId/canon', async (req, res) => {
+    try {
+      const snap = plugins.getSnapshot(db, req.params.snapshotId);
+      if (!snap) return res.status(404).json({ error: 'snapshot not found' });
+      const block = plugins.pluginPromptBlock(snap);
+      const accepts = String(req.headers.accept ?? '').toLowerCase();
+      if (accepts.includes('text/plain')) { res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.send(block); return; }
+      // JSON consumers (API/BYOK prompt composition in the web) also get the
+      // plugin-local SKILL.md + assembled craft so scenario-gated projects
+      // carry their gates into API-mode runs, not just daemon runs. Additive
+      // fields — older consumers reading only `block` keep working.
+      let skill: { name: string; body: string } | null = null;
+      let craftSections: string[] = [];
+      let craftBody: string | null = null;
+      if (plugins.resolveSnapshotPromptContext) {
+        try {
+          const ctx = await plugins.resolveSnapshotPromptContext(snap);
+          skill = ctx.skill;
+          craftSections = ctx.craftSections;
+          craftBody = ctx.craftBody;
+        } catch {
+          // Context resolution is best-effort; the block alone is still useful.
+        }
+      }
+      res.json({ snapshotId: snap.snapshotId, pluginId: snap.pluginId, block, skill, craftSections, craftBody });
+    } catch (err) { res.status(500).json({ error: String(err) }); }
+  });
   app.get('/api/applied-plugins', (_req, res) => { try { const rows = db.prepare(`SELECT id FROM applied_plugin_snapshots ORDER BY applied_at DESC LIMIT 500`).all() as SqliteRowId[]; res.json({ snapshots: rows.map((r) => plugins.getSnapshot(db, r.id)).filter((x): x is AppliedPluginSnapshotLike => x !== null) }); } catch (err) { res.status(500).json({ error: String(err) }); } });
   app.get('/api/projects/:projectId/applied-plugins', (req, res) => { try { const rows = db.prepare(`SELECT id FROM applied_plugin_snapshots WHERE project_id = ? ORDER BY applied_at DESC`).all(req.params.projectId) as SqliteRowId[]; res.json({ snapshots: rows.map((r) => plugins.getSnapshot(db, r.id)).filter((x): x is AppliedPluginSnapshotLike => x !== null) }); } catch (err) { res.status(500).json({ error: String(err) }); } });
   app.post('/api/applied-plugins/export', helpers.requireLocalDaemonRequest, async (req, res) => helpers.handleAppliedPluginExport(req, res));

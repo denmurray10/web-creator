@@ -18,6 +18,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import net from 'node:net';
 import { executionProfileFromStreamFormat, PLUGIN_SHARE_ACTION_PLUGIN_IDS } from '@open-design/contracts';
+import type { AppliedPluginSnapshot } from '@open-design/contracts';
 import {
   composeSystemPrompt,
   resolveExclusiveSurface,
@@ -4699,6 +4700,15 @@ export async function startServer({
       resolvePluginSnapshot,
       MissingInputError,
       pluginPromptBlock,
+      resolveSnapshotPromptContext: async (snap) => {
+        const { getSnapshotContextCraft } = await import('./plugins/context-craft.js');
+        const { resolveSnapshotPromptContext } = await import('./plugins/prompt-context.js');
+        return resolveSnapshotPromptContext({
+          plugin: getInstalledPlugin(db, snap.pluginId),
+          craftRequires: getSnapshotContextCraft(snap as AppliedPluginSnapshot),
+          craftDir: CRAFT_DIR,
+        });
+      },
       listSkillPluginCandidates,
       dismissSkillPluginCandidate,
       generateSkillPluginDraft,

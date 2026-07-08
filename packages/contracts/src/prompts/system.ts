@@ -213,6 +213,14 @@ export interface ComposeInput {
   // (web returns 409 when a plugin is bound), so contracts callers only
   // see this on a daemon-bound run that uses the contracts composer.
   pluginBlock?: string | undefined;
+  // Assembled craft references (concatenated `craft/<slug>.md` sections)
+  // for the active skill/plugin. Daemon runs load these server-side; API
+  // mode fetches them from `/api/applied-plugins/:snapshotId/canon` and
+  // passes the body through here so scenario projects keep their craft
+  // rails (section-patterns, ui-atoms, anti-ai-slop, …) in BYOK runs.
+  craftBody?: string | undefined;
+  // Slugs that resolved into `craftBody`, used only for the section label.
+  craftSections?: ReadonlyArray<string> | undefined;
   // Plan §3.L2 / spec §23.4 — pre-rendered `## Active stage` blocks
   // produced by `renderActiveStageBlock(stageId, atomBodies)`. The
   // contracts composer simply splices them in after the plugin block;
@@ -257,6 +265,8 @@ export function composeSystemPrompt({
   metadata,
   template,
   pluginBlock,
+  craftBody,
+  craftSections,
   activeStageBlocks,
   audioVoiceOptions,
   audioVoiceOptionsError,
@@ -399,6 +409,18 @@ export function composeSystemPrompt({
   if (activeDesignSystemBody && activeDesignSystemBody.length > 0) {
     parts.push(
       `\n\n## Active design system${designSystemTitle ? ` — ${designSystemTitle}` : ''}\n\nTreat the following DESIGN.md as authoritative for color, typography, spacing, and component rules. Do not invent tokens outside this palette. When you copy the active skill's seed template, bind these tokens into its \`:root\` block before generating any layout.\n\n${activeDesignSystemBody}`,
+    );
+  }
+
+  // Mirrors the daemon composer's craft section so API-mode runs keep the
+  // same universal craft rails a daemon run would get.
+  if (craftBody && craftBody.trim().length > 0) {
+    const craftLabel =
+      Array.isArray(craftSections) && craftSections.length > 0
+        ? ` — ${craftSections.join(', ')}`
+        : '';
+    parts.push(
+      `\n\n## Active craft references${craftLabel}\n\nThe following craft rules are universal — they apply on top of the active design system above, regardless of brand. The DESIGN.md decides *which* tokens to use; craft rules decide *how* to use them. On any conflict between a craft rule and a brand DESIGN.md, the brand wins for token values; craft rules still apply to anything the brand does not override (letter-spacing, accent overuse caps, anti-slop patterns).\n\n${craftBody.trim()}`,
     );
   }
 

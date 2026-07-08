@@ -112,6 +112,10 @@ import type { TodoItem } from '../runtime/todos';
 import { appendErrorStatusEvent } from '../runtime/chat-events';
 import { RESUME_CONTINUE_PROMPT } from '../runtime/resume';
 import {
+  fetchAppliedPluginPromptContext,
+  type AppliedPluginPromptContext,
+} from '../runtime/plugin-prompt';
+import {
   cancelBrandExtraction,
   continueBrandExtraction,
   extractBrandFromHtml,
@@ -1561,6 +1565,10 @@ export function ProjectView({
   const skillCache = useRef<Map<string, string>>(new Map());
   const designCache = useRef<Map<string, string>>(new Map());
   const templateCache = useRef<Map<string, ProjectTemplate>>(new Map());
+  // Applied-plugin prompt context per snapshot id (scenario SKILL.md +
+  // craft + plugin block for API-mode runs). Only successful fetches are
+  // cached so a transient daemon hiccup retries on the next turn.
+  const pluginPromptCache = useRef<Map<string, AppliedPluginPromptContext>>(new Map());
   // The composed prompt memoizes design-system bodies in designCache. Whenever
   // the systems list refreshes (App re-fetches it after any edit — including
   // edits made in the in-project Design System tab), drop the cached bodies so
@@ -2676,6 +2684,35 @@ export function ProjectView({
         }
       }
     }
+    // Applied-plugin (scenario) context. Daemon runs fold the snapshot's
+    // SKILL.md + craft + plugin block into the prompt server-side; API-mode
+    // runs must fetch the same context here or a scenario-gated project
+    // (od-website-designer et al.) silently runs as a plain design chat —
+    // no gates, no craft, no plugin inputs. Best-effort: a failed fetch
+    // composes without the plugin context instead of failing the turn.
+    let pluginBlock: string | undefined;
+    let craftBody: string | undefined;
+    let craftSections: string[] | undefined;
+    const appliedSnapshotId = project.appliedPluginSnapshotId;
+    if (appliedSnapshotId) {
+      let pluginCtx = pluginPromptCache.current.get(appliedSnapshotId) ?? null;
+      if (!pluginCtx) {
+        pluginCtx = await fetchAppliedPluginPromptContext(appliedSnapshotId);
+        if (pluginCtx) pluginPromptCache.current.set(appliedSnapshotId, pluginCtx);
+      }
+      if (pluginCtx) {
+        pluginBlock = pluginCtx.block ?? undefined;
+        craftBody = pluginCtx.craftBody ?? undefined;
+        craftSections = pluginCtx.craftSections.length > 0 ? pluginCtx.craftSections : undefined;
+        // The plugin-local SKILL.md is the scenario's workflow (its gates).
+        // A project-level skill still wins when both exist, mirroring the
+        // daemon's precedence.
+        if ((!skillBody || skillBody.trim().length === 0) && pluginCtx.skillBody) {
+          skillBody = pluginCtx.skillBody;
+          skillName = pluginCtx.skillName ?? skillName;
+        }
+      }
+    }
     let template: ProjectTemplate | undefined;
     const tplId = project.metadata?.templateId;
     if (project.metadata?.kind === 'template' && tplId) {
@@ -2733,6 +2770,9 @@ export function ProjectView({
       memoryBody,
       metadata: project.metadata,
       template,
+      pluginBlock,
+      craftBody,
+      craftSections,
       audioVoiceOptions,
       audioVoiceOptionsError: audioVoiceOptionsLookupError,
       streamFormat: config.mode === 'api' ? 'plain' : undefined,
@@ -2742,6 +2782,7 @@ export function ProjectView({
     });
   }, [
     project.skillId,
+    project.appliedPluginSnapshotId,
     projectDesignSystemId,
     project.metadata,
     skills,
